@@ -10,6 +10,7 @@ const userStore = useUserStore()
         <!-- 左侧 Logo 或留空 -->
         <div class="logo">MyBlog</div>
 
+        <!-- 居中菜单 -->
         <el-menu class="el-menu-demo custom-nav" :ellipsis="true" mode="horizontal" router>
           <el-menu-item index="/">首页</el-menu-item>
           <el-menu-item index="/blog">博客</el-menu-item>
