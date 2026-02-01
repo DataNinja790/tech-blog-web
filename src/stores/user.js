@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import avatarImg from '@/assets/20190830212859_lfkps.jpg'
+import avatarImg from '@/assets/default-avatar.jpg'
 
 export const useUserStore = defineStore('user', {
   // 全局状态
@@ -7,24 +7,32 @@ export const useUserStore = defineStore('user', {
     isLogin: false,
     nickname: '',
     avatar: avatarImg,
+    role: '',
   }),
 
   // 可以修改状态的方法
   actions: {
     // 登录时保存用户信息
     login(userInfo) {
+      // 保存信息
       this.isLogin = true
       this.nickname = userInfo.nickname
       this.avatar = userInfo.avatar
+      this.role = userInfo.role
       // 同时保存到 localStorage，刷新页面不丢失
       localStorage.setItem('userInfo', JSON.stringify(userInfo))
+    },
+
+    isAdmin() {
+      return this.role == 'ADMIN'
     },
 
     // 退出登录
     logout() {
       this.isLogin = false
       this.nickname = ''
-      this.avatar = ''
+      this.avatar = avatarImg
+      this.role = ''
       localStorage.removeItem('userInfo')
     },
 
@@ -36,6 +44,9 @@ export const useUserStore = defineStore('user', {
         this.isLogin = true
         this.nickname = info.nickname
         this.avatar = info.avatar
+        this.role = info.role
+      } else {
+        this.logout()
       }
     },
   },

@@ -5,6 +5,7 @@ import blogView from '@/views/blog/index.vue'
 import aboutView from '@/views/about/index.vue'
 import profileView from '@/views/profile/index.vue'
 import loginView from '@/views/login/index.vue'
+import loginAdminView from '@/views/loginAdmin/index.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -24,6 +25,11 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: loginView,
+    },
+    {
+      path: '/login/admin',
+      name: 'loginAdmin',
+      component: loginAdminView,
     },
   ],
 })
