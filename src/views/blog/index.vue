@@ -1,7 +1,7 @@
 <script setup></script>
 
 <template>
-  <h>个人博客页面</h>
+  个人博客页面
 </template>
 
 <style scoped></style>
