@@ -122,4 +122,44 @@ const userStore = useUserStore()
   font-size: 14px;
   color: #666;
 }
+
+/* 关键修改：移除默认激活边框 */
+.el-menu-item {
+  position: relative;
+  padding: 0 15px;
+  height: 60px;
+  line-height: 60px;
+  font-size: 16px;
+  margin: 0;
+}
+
+/* 添加自定义下划线 */
+.el-menu-item::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 3px;
+  background: #409eff;
+  transition: all 0.3s;
+}
+
+/* 激活状态：显示下划线 */
+.el-menu-item.is-active::after {
+  width: 50px;
+}
+
+/* 鼠标悬停效果 */
+.el-menu-item:hover::after {
+  width: 50px;
+}
+
+/* 移除默认激活边框 */
+.el-menu-item.is-active {
+  background: none !important;
+  border-bottom: none !important;
+  color: #409eff;
+}
 </style>
