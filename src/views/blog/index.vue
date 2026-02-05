@@ -1,30 +1,34 @@
 <script setup>
+import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { Edit } from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
+import { ref } from 'vue'
+const userStore = useUserStore() // 用户信息
 </script>
 
 <template>
-  <!-- 主内容区（两栏布局） -->
   <div class="main-content">
     <div class="left-column">
       <h3>左侧栏</h3>
       <p>这里是左侧栏的内容...</p>
-      <!-- 可添加更多内容 -->
     </div>
 
     <div class="divider"></div>
 
     <div class="right-column">
       <h3>文章</h3>
-      <!-- 添加大量内容以测试滚动 -->
       <p v-for="i in 50" :key="i">
         <el-card style="width: 480px" shadow="always">Always</el-card>
       </p>
     </div>
   </div>
 
-  <!-- 替换后的编辑按钮 -->
-  <div class="fixed-button-container">
-    <el-button type="primary" :icon="Edit" circle class="enlarged-edit-button" @click="handleEditClick" />
+  <div v-if="userStore.isAdmin()">
+    <div class="fixed-button-container">
+      <router-link to="/article/new">
+        <el-button type="primary" :icon="Edit" circle class="enlarged-edit-button" />
+      </router-link>
+    </div>
   </div>
 
   <el-backtop :right="100" :bottom="100" />

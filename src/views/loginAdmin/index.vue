@@ -3,17 +3,17 @@ import { loginAdminApi } from '@/api/loginAdmin'
 import { LOGIN_TYPE } from '@/utils/constants'
 import { reactive, ref } from 'vue'
 import { ElForm, ElFormItem, ElInput, ElButton, ElText } from 'element-plus'
-import { ElMessage } from 'element-plus'
+import { successMessage, errorMessage } from '@/utils/message'
 import { useUserStore } from '@/stores/user'
 
-// 1. 定义表单数据
+// 定义表单数据
 const loginForm = reactive({
   nickname: '',
   password: '',
   loginType: LOGIN_TYPE.INNER
 })
 
-// 2. 定义校验规则（核心）
+// 定义校验规则
 const rules = {
   nickname: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
@@ -25,28 +25,16 @@ const rules = {
   ]
 }
 
-// 3. 表单引用（用于手动触发校验）
+// 表单引用（用于手动触发校验）
 const formRef = ref(null)
 
-const successMessage = (msg) => {
-  ElMessage({
-    message: msg,
-    type: 'success',
-  })
-}
-
-const errorMessage = (msg) => {
-  ElMessage.error(msg)
-}
-
-// 4. 登录方法
+// 登录方法
 const userStore = useUserStore()
 const loading = ref(false)
 const login = async () => {
   // 先触发表单校验
   const valid = await formRef.value.validate()
   if (!valid) return
-
   try {
     const result = await loginAdminApi(loginForm)
     console.log(result);
