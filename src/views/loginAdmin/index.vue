@@ -5,6 +5,8 @@ import { reactive, ref } from 'vue'
 import { ElForm, ElFormItem, ElInput, ElButton, ElText } from 'element-plus'
 import { successMessage, errorMessage } from '@/utils/message'
 import { useUserStore } from '@/stores/user'
+import { useRouter } from 'vue-router'
+import { ERROR_MESSAGE } from '@/utils/constants'
 
 // 定义表单数据
 const loginForm = reactive({
@@ -31,6 +33,7 @@ const formRef = ref(null)
 // 登录方法
 const userStore = useUserStore()
 const loading = ref(false)
+const router = useRouter()
 const login = async () => {
   // 先触发表单校验
   const valid = await formRef.value.validate()
@@ -43,14 +46,14 @@ const login = async () => {
       successMessage('登录成功')
       setTimeout(() => {
         // 登录成功后跳转
-        location.href = '/'
+        router.go(-1)
       }, 500)
     }
     else {
       errorMessage(result.msg)
     }
   } catch (err) {
-    errorMessage(err)
+    errorMessage(ERROR_MESSAGE)
   }
 }
 </script>
@@ -69,7 +72,7 @@ const login = async () => {
             <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" show-password />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" class="login-button" @click="login()" :loading="loading">登录</el-button>
+            <el-button type="primary" class="login-button" @click="login" :loading="loading">登录</el-button>
           </el-form-item>
         </el-form>
       </div>

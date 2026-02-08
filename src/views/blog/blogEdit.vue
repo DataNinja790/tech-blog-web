@@ -2,13 +2,25 @@
 import { QuillEditor } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { useUserStore } from '@/stores/user'
-import { ref, onMounted, nextTick } from 'vue'
-import { uploadApi } from '@/api/blogEdit'
-import { errorMessage } from '@/utils/message'
+import { ref, reactive, onMounted, nextTick } from 'vue'
+import { savePostApi, uploadApi, getPostApi } from '@/api/blogEdit'
+import { successMessage, errorMessage } from '@/utils/message'
+import { ERROR_MESSAGE, POST_ID } from '@/utils/constants'
+
+// 保存文章的对象
+const postForm = reactive({
+  id: null,
+  title: null,
+  content: 'hello',
+  status: 0
+})
+
+// 刷新页面时，获取当前文章的id
+postForm.id = sessionStorage.getItem(POST_ID)
 
 const myQuillEditor = ref(null)
 const userStore = useUserStore()
-const content = ref('<p>初始内容</p>');
+//const content = reactive.content;
 // 功能数组
 const toolbarOptions = [
   ['bold', 'italic', 'underline'],
@@ -20,7 +32,7 @@ const toolbarOptions = [
 const handleImageAdded = async (image, quill, range) => {
   try {
     const formData = new FormData()
-    formData.append('image', image)
+    formData.append('file', image)
     const result = await uploadApi(formData)
     if (result.code == 200) {
       quill.insertEmbed(range.index, 'image', result.data)
@@ -31,7 +43,7 @@ const handleImageAdded = async (image, quill, range) => {
       errorMessage(result.msg)
     }
   } catch (err) {
-    errorMessage(err)
+    errorMessage(ERROR_MESSAGE)
   }
 }
 
@@ -54,67 +66,112 @@ onMounted(async () => {
     input.click()
   })
 })
+
+// 保存文章
+const savePost = async () => {
+  try {
+    //postForm.content = content
+    postForm.status = 0
+    const result = await savePostApi(postForm)
+    console.log(result.data)
+    if (result.code === 200) {
+      sessionStorage.setItem(POST_ID, JSON.stringify(result.data))
+      postForm.id = result.data
+      successMessage("保存成功")
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_MESSAGE)
+  }
+}
+
+// 获取文章
+const getPost = async () => {
+  try {
+    const result = await getPostApi(postForm.id)
+    if (result.code === 200) {
+      console.log(result)
+      postForm.title = result.data.title
+      postForm.content = result.data.content
+      postForm.status = result.data.status
+      console.log(postForm)
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_MESSAGE)
+  }
+}
+getPost()
 </script>
 
 <template>
   <el-empty v-if="!userStore.isAdmin()" description="这里空空如也" />
 
-  <div v-else class="fullscreen-editor-container">
-    <QuillEditor v-model:content="content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
-      class="fullscreen-editor" />
+  <div v-else class="editor-wrapper">
+    <div class="fullscreen-editor-container">
+      <QuillEditor v-model:content="postForm.content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
+        class="fullscreen-editor" />
+    </div>
+
+    <!-- 固定定位按钮 -->
+    <div class="editor-actions">
+      <el-button type="success">发布</el-button>
+      <el-button type="warning" @click="savePost">保存</el-button>
+      <el-button>退出</el-button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-/* 全屏容器 - 整体下移 */
+/* 调整编辑器宽度 */
 .fullscreen-editor-container {
-  width: 100vw;
-  height: calc(100vh - 20px);
-  /* 高度减少顶部空间 */
+  width: 35vw;
+  max-width: 800px;
+  height: 92vh;
+  margin: 0 auto;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .fullscreen-editor-container {
+    width: 90vw;
+  }
+}
+
+/* 编辑器核心样式 */
+:deep(.ql-editor) {
+  padding-bottom: 150px !important;
+}
+
+/* 按钮固定定位方案 */
+.editor-actions {
   position: fixed;
-  top: 20px;
-  /* 整体下移20px */
-  left: 0;
+  bottom: 30px;
+  right: 30px;
   display: flex;
-  flex-direction: column;
+  gap: 12px;
+  z-index: 200;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 15px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-/* 编辑器整体布局 */
-.fullscreen-editor {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 工具栏保持原样 */
+/* 工具栏优化 */
 :deep(.ql-toolbar) {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 100;
   background: white;
   border-bottom: 1px solid #eee !important;
-  padding: 8px 0;
-  flex-shrink: 0;
-}
-
-/* 内容区域 */
-:deep(.ql-container) {
-  flex: 1;
-  min-height: 0;
-  /* 关键：使容器可滚动 */
-  display: flex;
-  flex-direction: column;
-}
-
-:deep(.ql-editor) {
-  overflow-y: auto !important;
-  /* 强制使用内部滚动条 */
-  padding: 15px 20px;
-  padding-bottom: 50px;
-  /* 为底部提示线留出空间 */
-  scroll-behavior: smooth;
-  /* 平滑滚动效果 */
+  padding: 12px 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 /* 滚动条美化 */
