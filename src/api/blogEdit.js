@@ -1,10 +1,13 @@
 import request from '@/utils/request'
 
 // 文件上传
-export const uploadApi = (formData) => request.post('/user/upload', formData)
+export const uploadApi = async (formData) => request.post('/user/upload', formData)
 
-// 文章保存
-export const savePostApi = (postForm) => request.post('/admin/post', postForm)
+// 博客保存
+export const savePostApi = async (postForm) => request.post('/admin/post', postForm)
 
-// 获取文章
-export const getPostApi = (id) => request.get('/admin/post', { params: { id: id } })
+// 获取博客
+export const getPostApi = async (id) => request.get('/admin/post', { params: { id: id } })
+
+// 获取全部标签
+export const listAllTagsApi = async () => request.get('/user/tag/list')

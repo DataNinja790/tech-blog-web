@@ -2,11 +2,11 @@
 import { loginAdminApi } from '@/api/loginAdmin'
 import { LOGIN_TYPE } from '@/utils/constants'
 import { reactive, ref } from 'vue'
-import { ElForm, ElFormItem, ElInput, ElButton, ElText } from 'element-plus'
+import { ElForm, ElFormItem, ElInput, ElButton } from 'element-plus'
 import { successMessage, errorMessage } from '@/utils/message'
 import { useUserStore } from '@/stores/user'
 import { useRouter } from 'vue-router'
-import { ERROR_MESSAGE } from '@/utils/constants'
+import { ERROR_SYSTEM } from '@/utils/constants'
 
 // 定义表单数据
 const loginForm = reactive({
@@ -53,7 +53,7 @@ const login = async () => {
       errorMessage(result.msg)
     }
   } catch (err) {
-    errorMessage(ERROR_MESSAGE)
+    errorMessage(ERROR_SYSTEM)
   }
 }
 </script>

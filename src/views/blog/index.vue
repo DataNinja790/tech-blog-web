@@ -2,7 +2,6 @@
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { Edit } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
-import { ref } from 'vue'
 const userStore = useUserStore() // 用户信息
 </script>
 
