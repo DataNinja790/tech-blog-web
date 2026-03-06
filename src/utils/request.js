@@ -1,4 +1,5 @@
 import axios from 'axios'
+import qs from 'qs'
 
 // 创建axios实例
 const request = axios.create({
@@ -15,5 +16,10 @@ request.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+// 序列化参数，使数组变成tagIds=6&tagIds=7这种格式
+request.defaults.paramsSerializer = function (params) {
+  return qs.stringify(params, { arrayFormat: 'repeat' })
+}
 
 export default request

@@ -1,11 +1,11 @@
 <script setup>
-import { QuillEditor } from '@vueup/vue-quill';
+import { QuillEditor, Quill } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { useUserStore } from '@/stores/user'
 import { ref, reactive, onMounted, nextTick } from 'vue'
-import { savePostApi, uploadApi, getPostApi, listAllTagsApi } from '@/api/blogEdit'
+import { saveArticleApi, uploadApi, getArticleApi, listAllTagsApi, publishArticleApi } from '@/api/blogEdit'
 import { successMessage, errorMessage } from '@/utils/message'
-import { ERROR_SYSTEM, POST_ID } from '@/utils/constants'
+import { ERROR_SYSTEM, ARTICLE_ID } from '@/utils/constants'
 import { ElMessageBox } from 'element-plus'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 
@@ -13,11 +13,12 @@ import { useRouter, onBeforeRouteLeave } from 'vue-router'
 const router = useRouter()
 
 // 保存博客的对象
-const postForm = reactive({
+const articleForm = reactive({
   id: null,
   title: '未命名草稿',
   content: '',
-  status: 0
+  originalId: null,
+  tags: []
 })
 
 // 记录用户是否修改但没有保存
@@ -30,17 +31,32 @@ const tagAllList = ref([])
 const publishFormVisible = ref(false)
 
 // 刷新页面时，获取当前博客的id
-postForm.id = sessionStorage.getItem(POST_ID)
-console.log(sessionStorage.getItem(POST_ID))
+articleForm.id = sessionStorage.getItem(ARTICLE_ID)
+console.log(sessionStorage.getItem(ARTICLE_ID))
 
 const myQuillEditor = ref(null)
 const userStore = useUserStore()
-//const content = reactive.content;
+
+// 在组件挂载时注册
+onMounted(() => {
+  const Size = Quill.import('formats/size');
+  Size.whitelist = ['12px', '13px', '14px', '15px', '16px'];
+  Quill.register(Size, true);
+})
+
 // 功能数组
 const toolbarOptions = [
   ['bold', 'italic', 'underline'],
   ['code-block', 'image'],
-  [{ 'size': ['small', false, 'large', 'huge'] }]
+  [{
+    'size': [
+      '12px',
+      '13px',
+      '14px',
+      '15px',
+      '16px'
+    ]
+  }]
 ]
 
 // 上传图片的方法
@@ -90,14 +106,15 @@ onMounted(async () => {
 })
 
 // 保存博客
-const savePost = async () => {
+const saveArticle = async () => {
   try {
-    postForm.status = 0
-    const result = await savePostApi(postForm)
-    console.log(result.data)
+    if (articleForm.title === '') {
+      articleForm.title = '未命名草稿'
+    }
+    const result = await saveArticleApi(articleForm)
     if (result.code === 200) {
-      sessionStorage.setItem(POST_ID, JSON.stringify(result.data))
-      postForm.id = result.data
+      sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
+      articleForm.id = result.data
       isEdit = false
       console.log(isEdit)
       successMessage("保存成功")
@@ -111,14 +128,49 @@ const savePost = async () => {
   }
 }
 
-// 获取博客
-const getPost = async () => {
+// 发布文章
+const publishArticle = async () => {
   try {
-    const result = await getPostApi(postForm.id)
+    articleForm.tags.length = 0
+    for (let i = 0; i < tagAllList.value.length; i++) {
+      if (tagAllList.value[i].isChecked) {
+        articleForm.tags.push(tagAllList.value[i].id)
+      }
+    }
+    if (articleForm.title === '') {
+      errorMessage("请输入标题")
+      return
+    }
+    else if (articleForm.tags && articleForm.tags.length === 0) {
+      errorMessage("请选择标签")
+      return
+    }
+    else if (articleForm.content === '') {
+      errorMessage("博客内容不能为空")
+      return
+    }
+    const result = await publishArticleApi(articleForm)
+    if (result.code == 200) {
+      successMessage("发布成功")
+      router.go(-1)
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 获取博客
+const getArticle = async () => {
+  try {
+    const result = await getArticleApi(articleForm.id)
     if (result.code === 200) {
-      postForm.title = result.data.title
-      postForm.content = result.data.content
-      postForm.status = result.data.status
+      articleForm.title = result.data.title
+      articleForm.content = result.data.content
+      articleForm.originalId = result.data.originalId
     }
     else {
       errorMessage(result.msg)
@@ -135,7 +187,7 @@ const listAllTags = async () => {
     const result = await listAllTagsApi()
     if (result.code == 200) {
       if (result.data) {
-        tagAllList.value = result.data.slice(1)
+        tagAllList.value = result.data
         // 添加是否被选中的属性，默认为falsea
         for (let i = 0; i < tagAllList.value.length; i++) {
           tagAllList.value[i].isChecked = false
@@ -172,7 +224,7 @@ const quit = () => {
       type: 'warning',
     }
   ).then(async () => {
-    await savePost()
+    await savearticle()
     router.go(-1)
   }).catch((action) => {
     console.log(action)
@@ -183,8 +235,8 @@ const quit = () => {
 }
 
 // 获取当前编辑的博客
-if (postForm.id) {
-  getPost()
+if (articleForm.id) {
+  getArticle()
 }
 
 // 获取所有标签
@@ -192,12 +244,11 @@ listAllTags()
 
 // 切换页面时的处理
 onBeforeRouteLeave((to, form, next) => {
-  sessionStorage.removeItem(POST_ID)
-  postForm.id = null
-  postForm.title = '未命名草稿'
-  postForm.content = ''
-  postForm.status = 0
-  console.log(postForm)
+  sessionStorage.removeItem(ARTICLE_ID)
+  articleForm.id = null
+  articleForm.title = '未命名草稿'
+  articleForm.content = ''
+  articleForm.originalId = null
   next()
 })
 console.log(isEdit)
@@ -208,14 +259,15 @@ console.log(isEdit)
 
   <div v-else class="editor-wrapper">
     <div class="fullscreen-editor-container">
-      <QuillEditor v-model:content="postForm.content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
-        class="fullscreen-editor" />
+      <QuillEditor v-model:content="articleForm.content" contentType="html" :toolbar="toolbarOptions"
+        ref="myQuillEditor" class="fullscreen-editor" />
     </div>
 
     <!-- 固定定位按钮 -->
     <div class="editor-actions">
-      <el-button type="success" @click="publishFormVisible = true">发布</el-button>
-      <el-button type="warning" @click="savePost">保存</el-button>
+      <el-button type="success"
+        @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">发布</el-button>
+      <el-button type="warning" @click="saveArticle">保存</el-button>
       <el-button plain @click="quit">退出</el-button>
     </div>
 
@@ -223,7 +275,7 @@ console.log(isEdit)
     <el-dialog v-model="publishFormVisible" title="发布" width="500">
       <el-form :model="form">
         <el-form-item label="博客标题" :label-width="formLabelWidth">
-          <el-input v-model="postForm.title" autocomplete="off" />
+          <el-input v-model="articleForm.title" autocomplete="off" />
         </el-form-item>
       </el-form>
       <el-form :model="form">
@@ -240,7 +292,7 @@ console.log(isEdit)
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="publishFormVisible = false">确认</el-button>
+          <el-button type="primary" @click="publishArticle">确认</el-button>
           <el-button @click="publishFormVisible = false">取消</el-button>
         </div>
       </template>
@@ -249,7 +301,7 @@ console.log(isEdit)
 
 </template>
 
-<style scoped>
+<style>
 /* 调整编辑器宽度 */
 .fullscreen-editor-container {
   width: 35vw;
@@ -312,5 +364,87 @@ console.log(isEdit)
 
 :deep(.ql-editor::-webkit-scrollbar-thumb:hover) {
   background: #a8a8a8;
+}
+
+/* 全局样式，不要加 scoped */
+.ql-editor {
+  font-size: 14px !important;
+}
+
+/* 代码块也 14px，统一不打架 */
+.ql-editor pre.ql-syntax {
+  font-size: 14px !important;
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="12px"]::before {
+  content: '12px';
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="13px"]::before {
+  content: '13px';
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="14px"]::before {
+  content: '14px';
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="15px"]::before {
+  content: '15px';
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="16px"]::before {
+  content: '16px';
+}
+
+/* 让 quill 识别自定义字体大小 */
+.ql-snow .ql-picker.ql-size .ql-picker-label::before,
+.ql-snow .ql-picker.ql-size .ql-picker-item::before {
+  content: '14px' !important;
+  /* 默认显示 */
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='12px']::before {
+  content: '12px';
+  font-size: 12px;
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='13px']::before {
+  content: '13px';
+  font-size: 13px;
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='14px']::before {
+  content: '14px';
+  font-size: 14px;
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='15px']::before {
+  content: '15px';
+  font-size: 15px;
+}
+
+.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='16px']::before {
+  content: '16px';
+  font-size: 16px;
+}
+
+.ql-size-12px {
+  font-size: 12px;
+}
+
+.ql-size-13px {
+  font-size: 13px;
+}
+
+.ql-size-14px {
+  font-size: 14px;
+}
+
+.ql-size-15px {
+  font-size: 15px;
+}
+
+.ql-size-16px {
+  font-size: 16px;
 }
 </style>

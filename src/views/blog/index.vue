@@ -2,7 +2,47 @@
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { Edit } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import { getArticlePageListApi } from '@/api/blog'
+import { successMessage, errorMessage } from '@/utils/message'
+import { ERROR_SYSTEM } from '@/utils/constants'
+import { ref, reactive, onMounted, nextTick } from 'vue'
+
 const userStore = useUserStore() // 用户信息
+
+// 分页条件
+const query = ref({
+  page: 1,
+  pageSize: 10,
+  title: '',
+  tagIds: []
+})
+
+// 文章总数
+const total = ref(0);
+
+// 文章列表
+const articleList = ref([])
+
+// 获取文章列表的方法
+const getArticlePageList = async () => {
+  try {
+    const result = await getArticlePageListApi(query.value)
+    console.log(result)
+    if (result.code == 200) {
+      articleList.value = result.data.list
+      total.value = result.data.total
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 获取文章列表
+getArticlePageList()
 </script>
 
 <template>
@@ -16,8 +56,11 @@ const userStore = useUserStore() // 用户信息
 
     <div class="right-column">
       <h3>文章</h3>
-      <p v-for="i in 50" :key="i">
-        <el-card style="width: 480px" shadow="always">Always</el-card>
+      <p v-for="article in articleList" :key="article.id">
+        <el-card class="compact-card">
+          <el-text class="article-title" size="large">{{ article.title }}</el-text>
+          <div class="article-content" v-html="article.content"></div>
+        </el-card>
       </p>
     </div>
   </div>
@@ -34,6 +77,56 @@ const userStore = useUserStore() // 用户信息
 </template>
 
 <style scoped>
+/* 卡片紧凑样式 */
+.compact-card {
+  padding: 12px !important;
+  /* 减少内边距 */
+  margin-bottom: 16px;
+}
+
+/* 标题样式 */
+.article-title {
+  display: block;
+  margin-bottom: 8px !important;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* 重置 v-html 内容的样式 */
+.article-content {
+  line-height: 1.6;
+  color: #333;
+}
+
+.article-content>>>* {
+  /* 重置所有子元素的 margin 和 padding */
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+/* 针对特定标签的样式调整 */
+.article-content p {
+  margin-bottom: 8px !important;
+  line-height: 1.6;
+}
+
+.article-content img {
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+}
+
+.article-content ul,
+.article-content ol {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+
+.article-content li {
+  margin-bottom: 4px;
+}
+
 /* 外层容器 - 滚动区域 */
 .container {
   height: 100vh;

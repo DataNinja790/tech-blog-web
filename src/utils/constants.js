@@ -6,4 +6,4 @@ export const LOGIN_TYPE = {
 
 export const ERROR_SYSTEM = '系统开了一下差，请稍后重试'
 
-export const POST_ID = 'id'
+export const ARTICLE_ID = 'id'
