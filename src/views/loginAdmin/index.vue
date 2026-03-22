@@ -10,14 +10,13 @@ import { ERROR_SYSTEM } from '@/utils/constants'
 
 // 定义表单数据
 const loginForm = reactive({
-  nickname: '',
+  username: '',
   password: '',
-  loginType: LOGIN_TYPE.INNER
 })
 
 // 定义校验规则
 const rules = {
-  nickname: [
+  username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
     { min: 2, max: 10, message: '用户名长度在 2 到 10 个字符', trigger: 'blur' }
   ],
@@ -38,22 +37,17 @@ const login = async () => {
   // 先触发表单校验
   const valid = await formRef.value.validate()
   if (!valid) return
-  try {
-    const result = await loginAdminApi(loginForm)
-    console.log(result);
-    if (result.code === 200) {
-      userStore.login(result.data);
-      successMessage('登录成功')
-      setTimeout(() => {
-        // 登录成功后跳转
-        router.go(-1)
-      }, 500)
-    }
-    else {
-      errorMessage(result.msg)
-    }
-  } catch (err) {
-    errorMessage(ERROR_SYSTEM)
+  const result = await loginAdminApi(loginForm)
+  if (result.code === 200) {
+    userStore.login(result.data)
+    successMessage('登录成功')
+    setTimeout(() => {
+      // 登录成功后跳转
+      router.go(-1)
+    }, 500)
+  }
+  else {
+    errorMessage(result.msg)
   }
 }
 </script>
@@ -65,8 +59,8 @@ const login = async () => {
 
       <div class="login-form-container">
         <el-form ref="formRef" :model="loginForm" :rules="rules" label-width="80px">
-          <el-form-item label="用户名" prop="nickname">
-            <el-input v-model="loginForm.nickname" placeholder="请输入用户名" />
+          <el-form-item label="用户名" prop="username">
+            <el-input v-model="loginForm.username" placeholder="请输入用户名" />
           </el-form-item>
           <el-form-item label="密码" prop="password">
             <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" show-password />

@@ -1,10 +1,12 @@
 import axios from 'axios'
-import qs from 'qs'
+import { errorMessage } from '@/utils/message'
+import { ERROR_SYSTEM } from '@/utils/constants'
 
 // 创建axios实例
 const request = axios.create({
   baseURL: 'http://127.0.0.1:8080',
   timeout: 600000,
+  validatestateStatus: (status) => status === 200,
 })
 
 // axios的响应 response拦截器
@@ -13,13 +15,13 @@ request.interceptors.response.use(
     return response.data
   },
   (error) => {
-    return Promise.reject(error)
+    if (error.response) {
+      errorMessage(error.response.data.msg)
+    } else {
+      errorMessage(ERROR_SYSTEM)
+    }
+    return new Promise(() => {})
   },
 )
-
-// 序列化参数，使数组变成tagIds=6&tagIds=7这种格式
-request.defaults.paramsSerializer = function (params) {
-  return qs.stringify(params, { arrayFormat: 'repeat' })
-}
 
 export default request
