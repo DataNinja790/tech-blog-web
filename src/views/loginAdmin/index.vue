@@ -37,9 +37,11 @@ const login = async () => {
   // 先触发表单校验
   const valid = await formRef.value.validate()
   if (!valid) return
+  userStore.logout()
   const result = await loginAdminApi(loginForm)
   if (result.code === 200) {
     userStore.login(result.data)
+    console.log(result.data)
     successMessage('登录成功')
     setTimeout(() => {
       // 登录成功后跳转

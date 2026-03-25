@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM } from '@/utils/constants'
+import { useUserStore } from '@/stores/user'
 
 // 创建axios实例
 const request = axios.create({
@@ -23,5 +24,15 @@ request.interceptors.response.use(
     return new Promise(() => {})
   },
 )
+
+request.interceptors.request.use((config) => {
+  const userStore = useUserStore()
+  console.log('发送请求')
+  if (userStore.isLogin) {
+    const accessToken = userStore.getAccessToken()
+    config.headers.Authorization = `Bearer ${accessToken}`
+  }
+  return config
+})
 
 export default request

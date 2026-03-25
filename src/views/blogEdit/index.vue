@@ -37,6 +37,105 @@ console.log(sessionStorage.getItem(ARTICLE_ID))
 const myQuillEditor = ref(null)
 const userStore = useUserStore()
 
+// 保存博客
+const saveArticle = async () => {
+  try {
+    if (articleForm.title === '') {
+      articleForm.title = '未命名草稿'
+    }
+    const result = await saveArticleApi(articleForm)
+    if (result.code === 200) {
+      sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
+      articleForm.id = result.data
+      isEdit = false
+      console.log(isEdit)
+      successMessage("保存成功")
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 发布文章
+const publishArticle = async () => {
+  try {
+    articleForm.tags.length = 0
+    for (let i = 0; i < tagAllList.value.length; i++) {
+      if (tagAllList.value[i].isChecked) {
+        articleForm.tags.push(tagAllList.value[i].id)
+      }
+    }
+    console.log(tagAllList.value);
+    if (articleForm.title === '') {
+      errorMessage("请输入标题")
+      return
+    }
+    else if (articleForm.tags && articleForm.tags.length === 0) {
+      errorMessage("请选择标签")
+      return
+    }
+    else if (articleForm.content === '') {
+      errorMessage("博客内容不能为空")
+      return
+    }
+    const result = await publishArticleApi(articleForm)
+    if (result.code == 200) {
+      successMessage("发布成功")
+      router.go(-1)
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 获取博客
+const getArticle = async () => {
+  try {
+    const result = await getArticleApi(articleForm.id)
+    if (result.code === 200) {
+      articleForm.title = result.data.title
+      articleForm.content = result.data.content
+      articleForm.originalId = result.data.originalId
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 获取所有标签
+const listAllTags = async () => {
+  try {
+    const result = await listAllTagsApi()
+    if (result.code == 200) {
+      if (result.data) {
+        tagAllList.value = result.data
+        // 添加是否被选中的属性，默认为falsea
+        for (let i = 0; i < tagAllList.value.length; i++) {
+          tagAllList.value[i].isChecked = false
+        }
+      }
+    }
+    else {
+      errorMessage(ERROR_SYSTEM)
+    }
+  }
+  catch (err) {
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
 // 在组件挂载时注册
 onMounted(() => {
   const Size = Quill.import('formats/size');
@@ -104,104 +203,6 @@ onMounted(async () => {
     console.log(isEdit)
   })
 })
-
-// 保存博客
-const saveArticle = async () => {
-  try {
-    if (articleForm.title === '') {
-      articleForm.title = '未命名草稿'
-    }
-    const result = await saveArticleApi(articleForm)
-    if (result.code === 200) {
-      sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
-      articleForm.id = result.data
-      isEdit = false
-      console.log(isEdit)
-      successMessage("保存成功")
-    }
-    else {
-      errorMessage(result.msg)
-    }
-  }
-  catch (err) {
-    errorMessage(ERROR_SYSTEM)
-  }
-}
-
-// 发布文章
-const publishArticle = async () => {
-  try {
-    articleForm.tags.length = 0
-    for (let i = 0; i < tagAllList.value.length; i++) {
-      if (tagAllList.value[i].isChecked) {
-        articleForm.tags.push(tagAllList.value[i].id)
-      }
-    }
-    if (articleForm.title === '') {
-      errorMessage("请输入标题")
-      return
-    }
-    else if (articleForm.tags && articleForm.tags.length === 0) {
-      errorMessage("请选择标签")
-      return
-    }
-    else if (articleForm.content === '') {
-      errorMessage("博客内容不能为空")
-      return
-    }
-    const result = await publishArticleApi(articleForm)
-    if (result.code == 200) {
-      successMessage("发布成功")
-      router.go(-1)
-    }
-    else {
-      errorMessage(result.msg)
-    }
-  }
-  catch (err) {
-    errorMessage(ERROR_SYSTEM)
-  }
-}
-
-// 获取博客
-const getArticle = async () => {
-  try {
-    const result = await getArticleApi(articleForm.id)
-    if (result.code === 200) {
-      articleForm.title = result.data.title
-      articleForm.content = result.data.content
-      articleForm.originalId = result.data.originalId
-    }
-    else {
-      errorMessage(result.msg)
-    }
-  }
-  catch (err) {
-    errorMessage(ERROR_SYSTEM)
-  }
-}
-
-// 获取所有标签
-const listAllTags = async () => {
-  try {
-    const result = await listAllTagsApi()
-    if (result.code == 200) {
-      if (result.data) {
-        tagAllList.value = result.data
-        // 添加是否被选中的属性，默认为falsea
-        for (let i = 0; i < tagAllList.value.length; i++) {
-          tagAllList.value[i].isChecked = false
-        }
-      }
-    }
-    else {
-      errorMessage(ERROR_SYSTEM)
-    }
-  }
-  catch (err) {
-    errorMessage(ERROR_SYSTEM)
-  }
-}
 
 // 选择标签时触发的方法（点了哪一个标签就把那个标签的选中状态调反）
 const onChange = (index) => {

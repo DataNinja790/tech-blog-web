@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { LOCAL_STORAGE_KEY } from '@/utils/constants'
 import avatarImg from '@/assets/default-avatar.jpg'
 
 export const useUserStore = defineStore('user', {
@@ -8,6 +9,7 @@ export const useUserStore = defineStore('user', {
     nickname: '',
     avatar: avatarImg,
     role: '',
+    accessToken: '',
   }),
 
   // 可以修改状态的方法
@@ -19,12 +21,17 @@ export const useUserStore = defineStore('user', {
       this.nickname = userInfo.nickname
       this.avatar = userInfo.avatar
       this.role = userInfo.role
+      this.accessToken = userInfo.jwt
       // 同时保存到 localStorage，刷新页面不丢失
-      localStorage.setItem('userInfo', JSON.stringify(userInfo))
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(userInfo))
     },
 
     isAdmin() {
       return this.role == 'ADMIN'
+    },
+
+    getAccessToken() {
+      return this.accessToken
     },
 
     // 退出登录
@@ -33,6 +40,7 @@ export const useUserStore = defineStore('user', {
       this.nickname = ''
       this.avatar = avatarImg
       this.role = ''
+      this.accessToken = ''
       localStorage.removeItem('userInfo')
     },
 
@@ -45,6 +53,7 @@ export const useUserStore = defineStore('user', {
         this.nickname = info.nickname
         this.avatar = info.avatar
         this.role = info.role
+        this.accessToken = info.jwt
       } else {
         this.logout()
       }
