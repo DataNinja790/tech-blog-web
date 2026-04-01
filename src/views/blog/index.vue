@@ -5,6 +5,8 @@ import { useUserStore } from '@/stores/user'
 import { getArticlePageListApi } from '@/api/blog'
 import { ref } from 'vue'
 import { errorMessage } from '@/utils/message'
+import { ERROR_SYSTEM } from '@/utils/constants'
+import { listAllTagsApi } from '@/api/blogEdit'
 
 // 用户信息
 const userStore = useUserStore()
@@ -15,16 +17,57 @@ const articleList = ref([])
 // 搜索建议列表
 const restaurants = ref([])
 
+// 所有标签
+const tagAllList = ref([])
+
 // 搜索表单
 const query = ref({
-  page: 1,
-  pageSize: 100,
-  title: '',
-  tagIds: []
+  page: 1,        // 分页页
+  pageSize: 100,  // 分页大小
+  title: '',      // 文章标题（模糊搜索）
+  tagIds: []      // 标签ID列表
 })
 
 // 总条数
 const total = ref(0);
+
+// 获取所有标签
+const listAllTags = async () => {
+  try {
+    const result = await listAllTagsApi()
+    if (result.code == 200) {
+      if (result.data) {
+        tagAllList.value = result.data
+        // 添加是否被选中的属性，默认为falsea
+        for (let i = 0; i < tagAllList.value.length; i++) {
+          tagAllList.value[i].isChecked = false
+        }
+      }
+    }
+    else {
+      errorMessage(ERROR_SYSTEM)
+    }
+  }
+  catch (err) {
+    console.log(err)
+    errorMessage(ERROR_SYSTEM)
+  }
+}
+
+// 选择标签时触发的方法（点了哪一个标签就把那个标签的选中状态调反）
+const onChange = async (index) => {
+  // 修改标签的选中状态
+  tagAllList.value[index].isChecked = !tagAllList.value[index].isChecked
+  // 重新构建查询条件中的标签id列表
+  query.value.tagIds = []
+  for (let item of tagAllList.value) {
+    if (item.isChecked) {
+      query.value.tagIds.push(item.id)
+    }
+  }
+  // 重新获取文章列表
+  await getArticlePageList()
+}
 
 // 获取文章列表的方法
 const getArticlePageList = async () => {
@@ -40,10 +83,6 @@ const getArticlePageList = async () => {
 
 // 搜索建议方法，是element-ui的autocomplete组件要求的格式
 const querySearch = (queryString, cb) => {
-  if (queryString !== null && queryString !== undefined && queryString.trim() !== '') {
-    cb([])
-    return
-  }
   const results = queryString
     ? restaurants.value.filter(createFilter(queryString))
     : restaurants.value
@@ -79,6 +118,9 @@ const handleSelect = (item) => {
 // 获取文章列表
 getArticlePageList()
 
+// 获取所有标签
+listAllTags()
+
 // 加载搜索建议字条
 restaurants.value = loadAll()
 </script>
@@ -89,10 +131,19 @@ restaurants.value = loadAll()
     <!-- 左侧栏 -->
     <div class="left-column">
       <!-- 搜索输入框 -->
-      <div class="demo-title">list suggestions when activated</div>
+      <div class="demo-title">搜索</div>
       <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
-        placeholder="Please Input" @select="handleSelect" />
+        :trigger-on-focus="false" placeholder="文章标题" @select="handleSelect" />
+      <!-- 搜索按钮 -->
       <el-button :icon="Search" circle @click="getArticlePageList" />
+      <!-- 标签列表 -->
+      <el-text class="mx-1">标签</el-text>
+      <div v-for="(v, index) in tagAllList" :key="v.id">
+        <el-check-tag style="margin-right: 5px; margin-bottom: 5px" :checked="v.isChecked" type="success"
+          @change="onChange(index)">
+          {{ v.tagName }}
+        </el-check-tag>
+      </div>
     </div>
 
     <!-- 分割线 -->

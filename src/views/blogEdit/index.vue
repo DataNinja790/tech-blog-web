@@ -1,7 +1,6 @@
 <script setup>
 import { QuillEditor, Quill } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
-import { useUserStore } from '@/stores/user'
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { saveArticleApi, uploadApi, getArticleApi, listAllTagsApi, publishArticleApi } from '@/api/blogEdit'
 import { successMessage, errorMessage } from '@/utils/message'
@@ -34,7 +33,6 @@ const publishFormVisible = ref(false)
 articleForm.id = sessionStorage.getItem(ARTICLE_ID)
 
 const myQuillEditor = ref(null)
-const userStore = useUserStore()
 
 // 保存博客
 const saveArticle = async () => {
@@ -147,7 +145,6 @@ onMounted(() => {
   Size.whitelist = ['12px', '13px', '14px', '15px', '16px'];
   Quill.register(Size, true);
 })
-
 // 功能数组
 const toolbarOptions = [
   ['bold', 'italic', 'underline'],
