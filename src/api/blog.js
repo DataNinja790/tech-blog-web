@@ -4,10 +4,9 @@ import request from '@/utils/request'
 export const getArticlePageListApi = async (query) =>
   request.get('/api/article/list', {
     params: {
-      page: 1,
-      pageSize: 100,
-      title: '',
-      //tagIds: query.tagIds,
+      page: query.value.page,
+      pageSize: query.value.pageSize,
+      title: query.value.title,
+      tagIds: query.value.tagIds,
     },
-    //paramsSerializer: (params) => qs.stringify(params, { arrayFormat: 'repeat' }),
   })

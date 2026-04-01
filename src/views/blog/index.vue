@@ -1,6 +1,6 @@
 <script setup>
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { Edit } from '@element-plus/icons-vue'
+import { Edit, Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { getArticlePageListApi } from '@/api/blog'
 import { ref } from 'vue'
@@ -11,6 +11,9 @@ const userStore = useUserStore()
 
 // 文章列表
 const articleList = ref([])
+
+// 搜索建议列表
+const restaurants = ref([])
 
 // 搜索表单
 const query = ref({
@@ -35,8 +38,45 @@ const getArticlePageList = async () => {
   }
 }
 
+// 搜索建议方法，是element-ui的autocomplete组件要求的格式
+const querySearch = (queryString, cb) => {
+  const results = queryString
+    ? restaurants.value.filter(createFilter(queryString))
+    : restaurants.value
+  cb(results)
+}
+// 搜索建议过滤函数，是element-ui的autocomplete组件要求的格式
+const createFilter = (queryString) => {
+  return (restaurant) => {
+    return (
+      restaurant.value.toLowerCase().indexOf(queryString.toLowerCase()) === 0
+    )
+  }
+}
+
+// 获取搜索字条建议的方法
+const loadAll = () => {
+  return [
+    { value: 'vue', link: 'https://github.com/vuejs/vue' },
+    { value: 'element', link: 'https://github.com/ElemeFE/element' },
+    { value: 'cooking', link: 'https://github.com/ElemeFE/cooking' },
+    { value: 'mint-ui', link: 'https://github.com/ElemeFE/mint-ui' },
+    { value: 'vuex', link: 'https://github.com/vuejs/vuex' },
+    { value: 'vue-router', link: 'https://github.com/vuejs/vue-router' },
+    { value: 'babel', link: 'https://github.com/babel/babel' },
+  ]
+}
+
+// 搜索建议被选中时的处理函数
+const handleSelect = (item) => {
+  console.log(item)
+}
+
 // 获取文章列表
 getArticlePageList()
+
+// 加载搜索建议字条
+restaurants.value = loadAll()
 </script>
 
 <template>
@@ -44,15 +84,11 @@ getArticlePageList()
 
     <!-- 左侧栏 -->
     <div class="left-column">
+      <!-- 搜索输入框 -->
       <div class="demo-title">list suggestions when activated</div>
-      <el-autocomplete
-        v-model="state1"
-        :fetch-suggestions="querySearch"
-        clearable
-        class="w-50"
-        placeholder="Please Input"
-        @select="handleSelect"
-      />
+      <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
+        placeholder="Please Input" @select="handleSelect" />
+      <el-button :icon="Search" circle />
     </div>
 
     <!-- 分割线 -->
@@ -354,5 +390,29 @@ getArticlePageList()
 .enlarged-edit-button:hover {
   transform: translateY(-15px) scale(1.05);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+.demo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.demo-title {
+  font-size: 0.875rem;
+  color: var(--el-text-color-secondary);
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+}
+
+@media screen and (max-width: 768px) {
+  .demo-autocomplete {
+    gap: 1rem;
+  }
+
+  .demo-block {
+    width: 100%;
+  }
 }
 </style>
