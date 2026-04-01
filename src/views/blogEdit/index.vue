@@ -32,7 +32,6 @@ const publishFormVisible = ref(false)
 
 // 刷新页面时，获取当前博客的id
 articleForm.id = sessionStorage.getItem(ARTICLE_ID)
-console.log(sessionStorage.getItem(ARTICLE_ID))
 
 const myQuillEditor = ref(null)
 const userStore = useUserStore()
@@ -40,23 +39,28 @@ const userStore = useUserStore()
 // 保存博客
 const saveArticle = async () => {
   try {
+    console.log("开始保存文章")
+    if (articleForm.content === '') {
+      errorMessage("文章内容不能为空")
+      return
+    }
     if (articleForm.title === '') {
       articleForm.title = '未命名草稿'
     }
     const result = await saveArticleApi(articleForm)
+    console.log("保存文章resule：", result)
     if (result.code === 200) {
       sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
       articleForm.id = result.data
       isEdit = false
-      console.log(isEdit)
       successMessage("保存成功")
     }
-    else {
+    else if (result.msg) {
       errorMessage(result.msg)
     }
   }
-  catch (err) {
-    errorMessage(ERROR_SYSTEM)
+  catch {
+    errorMessage("文章保存失败")
   }
 }
 
@@ -69,7 +73,6 @@ const publishArticle = async () => {
         articleForm.tags.push(tagAllList.value[i].id)
       }
     }
-    console.log(tagAllList.value);
     if (articleForm.title === '') {
       errorMessage("请输入标题")
       return
@@ -83,11 +86,13 @@ const publishArticle = async () => {
       return
     }
     const result = await publishArticleApi(articleForm)
-    if (result.code == 200) {
+    console.log("发布文章result：", result)
+    if (result.code === 200) {
+      console.log("发布成功")
       successMessage("发布成功")
       router.go(-1)
     }
-    else {
+    else if (result.msg) {
       errorMessage(result.msg)
     }
   }
@@ -200,7 +205,6 @@ onMounted(async () => {
   quill.on('text-change', (delta, oldContents, source) => {
     if (source !== 'user') return
     isEdit = true
-    console.log(isEdit)
   })
 })
 
@@ -228,7 +232,6 @@ const quit = () => {
     await savearticle()
     router.go(-1)
   }).catch((action) => {
-    console.log(action)
     if (!(action === 'close')) {
       router.go(-1)
     }
@@ -252,53 +255,49 @@ onBeforeRouteLeave((to, form, next) => {
   articleForm.originalId = null
   next()
 })
-console.log(isEdit)
 </script>
 
 <template>
-  <el-empty v-if="!userStore.isAdmin()" description="这里空空如也" />
 
-  <div v-else class="editor-wrapper">
-    <div class="fullscreen-editor-container">
-      <QuillEditor v-model:content="articleForm.content" contentType="html" :toolbar="toolbarOptions"
-        ref="myQuillEditor" class="fullscreen-editor" />
-    </div>
-
-    <!-- 固定定位按钮 -->
-    <div class="editor-actions">
-      <el-button type="success"
-        @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">发布</el-button>
-      <el-button type="warning" @click="saveArticle">保存</el-button>
-      <el-button plain @click="quit">退出</el-button>
-    </div>
-
-    <!-- 发布确认表单 -->
-    <el-dialog v-model="publishFormVisible" title="发布" width="500">
-      <el-form :model="form">
-        <el-form-item label="博客标题" :label-width="formLabelWidth">
-          <el-input v-model="articleForm.title" autocomplete="off" />
-        </el-form-item>
-      </el-form>
-      <el-form :model="form">
-        <el-form-item label="博客标签" :label-width="formLabelWidth">
-          <div class="flex gap-2 mt-4">
-            <template v-for="(v, index) in tagAllList" :key="v.id">
-              <el-check-tag style="margin-right: 5px; margin-bottom: 5px" :checked="v.isChecked" type="success"
-                @change="onChange(index)">
-                {{ v.tagName }}
-              </el-check-tag>
-            </template>
-          </div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="publishArticle">确认</el-button>
-          <el-button @click="publishFormVisible = false">取消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+  <div class="fullscreen-editor-container">
+    <QuillEditor v-model:content="articleForm.content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
+      class="fullscreen-editor" />
   </div>
+
+  <!-- 固定定位按钮 -->
+  <div class="editor-actions">
+    <el-button type="success"
+      @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">发布</el-button>
+    <el-button type="warning" @click="saveArticle">保存</el-button>
+    <el-button plain @click="quit">退出</el-button>
+  </div>
+
+  <!-- 发布确认表单 -->
+  <el-dialog v-model="publishFormVisible" title="发布" width="500">
+    <el-form>
+      <el-form-item label="博客标题">
+        <el-input v-model="articleForm.title" autocomplete="off" />
+      </el-form-item>
+    </el-form>
+    <el-form>
+      <el-form-item label="博客标签">
+        <div class="flex gap-2 mt-4">
+          <template v-for="(v, index) in tagAllList" :key="v.id">
+            <el-check-tag style="margin-right: 5px; margin-bottom: 5px" :checked="v.isChecked" type="success"
+              @change="onChange(index)">
+              {{ v.tagName }}
+            </el-check-tag>
+          </template>
+        </div>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button type="primary" @click="publishArticle">确认</el-button>
+        <el-button @click="publishFormVisible = false">取消</el-button>
+      </div>
+    </template>
+  </el-dialog>
 
 </template>
 

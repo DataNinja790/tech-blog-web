@@ -1,12 +1,12 @@
 <script setup>
-import { loginAdminApi } from '@/api/loginAdmin'
-import { LOGIN_TYPE } from '@/utils/constants'
+import { loginAdminApi } from '@/api/login'
 import { reactive, ref } from 'vue'
 import { ElForm, ElFormItem, ElInput, ElButton } from 'element-plus'
 import { successMessage, errorMessage } from '@/utils/message'
 import { useUserStore } from '@/stores/user'
 import { useRouter } from 'vue-router'
 import { ERROR_SYSTEM } from '@/utils/constants'
+import { LOGIN_TYPE } from '@/utils/constants'
 
 // 定义表单数据
 const loginForm = reactive({
@@ -40,8 +40,6 @@ const login = async () => {
   userStore.logout()
   const result = await loginAdminApi(loginForm)
   if (result.code === 200) {
-    userStore.login(result.data)
-    console.log(result.data)
     successMessage('登录成功')
     setTimeout(() => {
       // 登录成功后跳转

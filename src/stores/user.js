@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia'
-import { LOCAL_STORAGE_KEY } from '@/utils/constants'
 import avatarImg from '@/assets/default-avatar.jpg'
+import { refreshAccessTokenApi } from '@/api/login'
 
 export const useUserStore = defineStore('user', {
   // 全局状态
   state: () => ({
-    isLogin: false,
     nickname: '',
     avatar: avatarImg,
     role: '',
@@ -14,16 +13,24 @@ export const useUserStore = defineStore('user', {
 
   // 可以修改状态的方法
   actions: {
+    toString() {
+      return this.nickname + ' ' + this.avatar + ' ' + this.role + ' ' + this.accessToken
+    },
+
+    isLogin() {
+      if (this.nickname != null && this.nickname !== '') {
+        return true
+      }
+      return false
+    },
+
     // 登录时保存用户信息
     login(userInfo) {
       // 保存信息
-      this.isLogin = true
       this.nickname = userInfo.nickname
       this.avatar = userInfo.avatar
       this.role = userInfo.role
-      this.accessToken = userInfo.jwt
-      // 同时保存到 localStorage，刷新页面不丢失
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(userInfo))
+      this.accessToken = userInfo.accessToken
     },
 
     isAdmin() {
@@ -36,24 +43,21 @@ export const useUserStore = defineStore('user', {
 
     // 退出登录
     logout() {
-      this.isLogin = false
       this.nickname = ''
       this.avatar = avatarImg
       this.role = ''
       this.accessToken = ''
-      localStorage.removeItem('userInfo')
     },
 
-    // 初始化用户信息（刷新页面时恢复）
-    initUserInfo() {
-      const userInfo = localStorage.getItem('userInfo')
-      if (userInfo) {
-        const info = JSON.parse(userInfo)
-        this.isLogin = true
-        this.nickname = info.nickname
-        this.avatar = info.avatar
-        this.role = info.role
-        this.accessToken = info.jwt
+    // 刷新用户信息
+    async refreshUserInfo() {
+      const result = await refreshAccessTokenApi()
+      const user = result.data
+      if (user) {
+        this.nickname = user.nickname
+        this.avatar = user.avatar
+        this.role = user.role
+        this.accessToken = user.accessToken
       } else {
         this.logout()
       }

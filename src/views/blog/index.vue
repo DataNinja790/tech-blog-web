@@ -31,8 +31,6 @@ const getArticlePageList = async () => {
 }
 
 getArticlePageList()
-
-console.log(articleList)
 </script>
 
 <template>
