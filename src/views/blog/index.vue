@@ -41,12 +41,21 @@ getArticlePageList()
 
 <template>
   <div class="main-content">
+
     <!-- 左侧栏 -->
     <div class="left-column">
-      <h3>左侧栏</h3>
-      <p>这里是左侧栏的内容...</p>
+      <div class="demo-title">list suggestions when activated</div>
+      <el-autocomplete
+        v-model="state1"
+        :fetch-suggestions="querySearch"
+        clearable
+        class="w-50"
+        placeholder="Please Input"
+        @select="handleSelect"
+      />
     </div>
 
+    <!-- 分割线 -->
     <div class="divider"></div>
 
     <!-- 右侧文章列表 -->
@@ -107,6 +116,7 @@ getArticlePageList()
     </div>
   </div>
 
+  <!-- 管理员编写文章按钮 -->
   <div v-if="userStore.isAdmin()">
     <div class="fixed-button-container">
       <router-link to="/article/new">
