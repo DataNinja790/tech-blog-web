@@ -5,7 +5,7 @@ export const getArticlePageListApi = async (query) =>
   request.get('/api/article/list', {
     params: {
       page: 1,
-      pageSize: 10,
+      pageSize: 100,
       title: '',
       //tagIds: query.tagIds,
     },

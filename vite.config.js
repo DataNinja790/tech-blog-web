@@ -21,9 +21,4 @@ export default defineConfig({
       },
     },
   },
-
-  optimizeDeps: {
-    force: true,
-    exclude: ['axios'],
-  },
 })

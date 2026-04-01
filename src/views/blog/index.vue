@@ -12,7 +12,7 @@ const articleList = ref([])
 
 const query = ref({
   page: 1,
-  pageSize: 10,
+  pageSize: 100,
   title: '',
   tagIds: []
 })
