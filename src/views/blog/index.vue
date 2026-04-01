@@ -6,10 +6,13 @@ import { getArticlePageListApi } from '@/api/blog'
 import { ref } from 'vue'
 import { errorMessage } from '@/utils/message'
 
+// 用户信息
 const userStore = useUserStore()
 
+// 文章列表
 const articleList = ref([])
 
+// 搜索表单
 const query = ref({
   page: 1,
   pageSize: 100,
@@ -17,8 +20,10 @@ const query = ref({
   tagIds: []
 })
 
+// 总条数
 const total = ref(0);
 
+// 获取文章列表的方法
 const getArticlePageList = async () => {
   const result = await getArticlePageListApi(query);
   if (result.code === 200) {
@@ -30,17 +35,27 @@ const getArticlePageList = async () => {
   }
 }
 
+// 获取文章列表
 getArticlePageList()
 </script>
 
 <template>
   <div class="main-content">
+
     <!-- 左侧栏 -->
     <div class="left-column">
-      <h3>左侧栏</h3>
-      <p>这里是左侧栏的内容...</p>
+      <div class="demo-title">list suggestions when activated</div>
+      <el-autocomplete
+        v-model="state1"
+        :fetch-suggestions="querySearch"
+        clearable
+        class="w-50"
+        placeholder="Please Input"
+        @select="handleSelect"
+      />
     </div>
 
+    <!-- 分割线 -->
     <div class="divider"></div>
 
     <!-- 右侧文章列表 -->
@@ -101,6 +116,7 @@ getArticlePageList()
     </div>
   </div>
 
+  <!-- 管理员编写文章按钮 -->
   <div v-if="userStore.isAdmin()">
     <div class="fixed-button-container">
       <router-link to="/article/new">
