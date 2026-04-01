@@ -40,6 +40,10 @@ const getArticlePageList = async () => {
 
 // 搜索建议方法，是element-ui的autocomplete组件要求的格式
 const querySearch = (queryString, cb) => {
+  if (queryString !== null && queryString !== undefined && queryString.trim() !== '') {
+    cb([])
+    return
+  }
   const results = queryString
     ? restaurants.value.filter(createFilter(queryString))
     : restaurants.value
@@ -88,7 +92,7 @@ restaurants.value = loadAll()
       <div class="demo-title">list suggestions when activated</div>
       <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
         placeholder="Please Input" @select="handleSelect" />
-      <el-button :icon="Search" circle />
+      <el-button :icon="Search" circle @click="getArticlePageList" />
     </div>
 
     <!-- 分割线 -->
