@@ -6,10 +6,13 @@ import { getArticlePageListApi } from '@/api/blog'
 import { ref } from 'vue'
 import { errorMessage } from '@/utils/message'
 
+// 用户信息
 const userStore = useUserStore()
 
+// 文章列表
 const articleList = ref([])
 
+// 搜索表单
 const query = ref({
   page: 1,
   pageSize: 10,
@@ -17,8 +20,10 @@ const query = ref({
   tagIds: []
 })
 
+// 总条数
 const total = ref(0);
 
+// 获取文章列表的方法
 const getArticlePageList = async () => {
   const result = await getArticlePageListApi(query);
   if (result.code === 200) {
@@ -30,6 +35,7 @@ const getArticlePageList = async () => {
   }
 }
 
+// 获取文章列表
 getArticlePageList()
 </script>
 
