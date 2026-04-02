@@ -52,12 +52,10 @@ const saveArticle = async () => {
       articleForm.id = result.data
       isEdit = false
       successMessage("保存成功")
-    }
-    else if (result.msg) {
+    } else if (result.msg) {
       errorMessage(result.msg)
     }
-  }
-  catch {
+  } catch {
     errorMessage("文章保存失败")
   }
 }
@@ -74,12 +72,10 @@ const publishArticle = async () => {
     if (articleForm.title === '') {
       errorMessage("请输入标题")
       return
-    }
-    else if (articleForm.tags && articleForm.tags.length === 0) {
+    } else if (articleForm.tags && articleForm.tags.length === 0) {
       errorMessage("请选择标签")
       return
-    }
-    else if (articleForm.content === '') {
+    } else if (articleForm.content === '') {
       errorMessage("博客内容不能为空")
       return
     }
@@ -89,12 +85,10 @@ const publishArticle = async () => {
       console.log("发布成功")
       successMessage("发布成功")
       router.go(-1)
-    }
-    else if (result.msg) {
+    } else if (result.msg) {
       errorMessage(result.msg)
     }
-  }
-  catch (err) {
+  } catch (err) {
     errorMessage(ERROR_SYSTEM)
   }
 }
@@ -107,12 +101,10 @@ const getArticle = async () => {
       articleForm.title = result.data.title
       articleForm.content = result.data.content
       articleForm.originalId = result.data.originalId
-    }
-    else {
+    } else {
       errorMessage(result.msg)
     }
-  }
-  catch (err) {
+  } catch (err) {
     errorMessage(ERROR_SYSTEM)
   }
 }
@@ -124,17 +116,15 @@ const listAllTags = async () => {
     if (result.code == 200) {
       if (result.data) {
         tagAllList.value = result.data
-        // 添加是否被选中的属性，默认为falsea
+        // 添加是否被选中的属性，默认为false
         for (let i = 0; i < tagAllList.value.length; i++) {
           tagAllList.value[i].isChecked = false
         }
       }
-    }
-    else {
+    } else {
       errorMessage(ERROR_SYSTEM)
     }
-  }
-  catch (err) {
+  } catch (err) {
     errorMessage(ERROR_SYSTEM)
   }
 }
@@ -145,19 +135,12 @@ onMounted(() => {
   Size.whitelist = ['12px', '13px', '14px', '15px', '16px'];
   Quill.register(Size, true);
 })
+
 // 功能数组
 const toolbarOptions = [
   ['bold', 'italic', 'underline'],
   ['code-block', 'image'],
-  [{
-    'size': [
-      '12px',
-      '13px',
-      '14px',
-      '15px',
-      '16px'
-    ]
-  }]
+  [{ 'size': ['12px', '13px', '14px', '15px', '16px'] }]
 ]
 
 // 上传图片的方法
@@ -197,7 +180,6 @@ onMounted(async () => {
     }
     input.click()
   })
-
   // 监听文本框的所有变化
   quill.on('text-change', (delta, oldContents, source) => {
     if (source !== 'user') return
@@ -226,7 +208,7 @@ const quit = () => {
       type: 'warning',
     }
   ).then(async () => {
-    await savearticle()
+    await saveArticle() // 修复了此处的函数名拼写错误 (savearticle -> saveArticle)
     router.go(-1)
   }).catch((action) => {
     if (!(action === 'close')) {
@@ -255,7 +237,6 @@ onBeforeRouteLeave((to, form, next) => {
 </script>
 
 <template>
-
   <div class="fullscreen-editor-container">
     <QuillEditor v-model:content="articleForm.content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
       class="fullscreen-editor" />
@@ -264,7 +245,9 @@ onBeforeRouteLeave((to, form, next) => {
   <!-- 固定定位按钮 -->
   <div class="editor-actions">
     <el-button type="success"
-      @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">发布</el-button>
+      @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">
+      发布
+    </el-button>
     <el-button type="warning" @click="saveArticle">保存</el-button>
     <el-button plain @click="quit">退出</el-button>
   </div>
@@ -276,18 +259,21 @@ onBeforeRouteLeave((to, form, next) => {
         <el-input v-model="articleForm.title" autocomplete="off" />
       </el-form-item>
     </el-form>
+
     <el-form>
       <el-form-item label="博客标签">
-        <div class="flex gap-2 mt-4">
+        <!-- 标签容器：使用 Flex 布局实现自动换行 -->
+        <div class="tags-grid">
           <template v-for="(v, index) in tagAllList" :key="v.id">
-            <el-check-tag style="margin-right: 5px; margin-bottom: 5px" :checked="v.isChecked" type="success"
-              @change="onChange(index)">
+            <!-- 自定义标签项，移除了原有的 el-check-tag，使用 div 模拟 -->
+            <div class="custom-tag" :class="{ 'is-checked': v.isChecked }" @click="onChange(index)">
               {{ v.tagName }}
-            </el-check-tag>
+            </div>
           </template>
         </div>
       </el-form-item>
     </el-form>
+
     <template #footer>
       <div class="dialog-footer">
         <el-button type="primary" @click="publishArticle">确认</el-button>
@@ -295,7 +281,6 @@ onBeforeRouteLeave((to, form, next) => {
       </div>
     </template>
   </el-dialog>
-
 </template>
 
 <style>
@@ -443,5 +428,57 @@ onBeforeRouteLeave((to, form, next) => {
 
 .ql-size-16px {
   font-size: 16px;
+}
+</style>
+
+<!-- 专门针对标签选择的样式 -->
+<style scoped>
+/* 标签网格容器：自动换行的 Flex 布局 */
+.tags-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+/* 自定义标签基础样式 */
+.custom-tag {
+  padding: 6px 16px;
+  border-radius: 20px;
+  /* 大圆角形成胶囊形状 */
+  font-size: 14px;
+  font-weight: 500;
+  color: #606266;
+  background-color: #f4f4f5;
+  /* 未选中时的浅灰背景 */
+  border: 1px solid #f4f4f5;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  /* 平滑过渡动画 */
+  user-select: none;
+  /* 禁止文字选中 */
+}
+
+/* 鼠标悬停效果 */
+.custom-tag:hover {
+  background-color: #e0e0e0;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* 选中状态样式 */
+.custom-tag.is-checked {
+  color: #ffffff;
+  background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
+  /* 蓝色渐变背景 */
+  border-color: #409eff;
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
+  /* 发光阴影 */
+  font-weight: 600;
+}
+
+/* 选中状态下的悬停（稍微加深） */
+.custom-tag.is-checked:hover {
+  background: linear-gradient(135deg, #337ecc 0%, #5599ff 100%);
 }
 </style>

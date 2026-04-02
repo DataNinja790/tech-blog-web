@@ -10,22 +10,19 @@ import { listAllTagsApi } from '@/api/blogEdit'
 
 // 用户信息
 const userStore = useUserStore()
-
 // 文章列表
 const articleList = ref([])
-
 // 搜索建议列表
 const restaurants = ref([])
-
 // 所有标签
 const tagAllList = ref([])
 
 // 搜索表单
 const query = ref({
-  page: 1,        // 分页页
-  pageSize: 100,  // 分页大小
-  title: '',      // 文章标题（模糊搜索）
-  tagIds: []      // 标签ID列表
+  page: 1, // 分页页
+  pageSize: 100, // 分页大小
+  title: '', // 文章标题（模糊搜索）
+  tagIds: [], // 标签ID列表
 })
 
 // 总条数
@@ -38,17 +35,15 @@ const listAllTags = async () => {
     if (result.code == 200) {
       if (result.data) {
         tagAllList.value = result.data
-        // 添加是否被选中的属性，默认为falsea
+        // 添加是否被选中的属性，默认为false
         for (let i = 0; i < tagAllList.value.length; i++) {
           tagAllList.value[i].isChecked = false
         }
       }
-    }
-    else {
+    } else {
       errorMessage(ERROR_SYSTEM)
     }
-  }
-  catch (err) {
+  } catch (err) {
     console.log(err)
     errorMessage(ERROR_SYSTEM)
   }
@@ -75,25 +70,21 @@ const getArticlePageList = async () => {
   if (result.code === 200) {
     articleList.value = result.data.articleList
     total.value = result.data.total
-  }
-  else {
+  } else {
     errorMessage(result.msg)
   }
 }
 
 // 搜索建议方法，是element-ui的autocomplete组件要求的格式
 const querySearch = (queryString, cb) => {
-  const results = queryString
-    ? restaurants.value.filter(createFilter(queryString))
-    : restaurants.value
+  const results = queryString ? restaurants.value.filter(createFilter(queryString)) : restaurants.value
   cb(results)
 }
+
 // 搜索建议过滤函数，是element-ui的autocomplete组件要求的格式
 const createFilter = (queryString) => {
   return (restaurant) => {
-    return (
-      restaurant.value.toLowerCase().indexOf(queryString.toLowerCase()) === 0
-    )
+    return (restaurant.value.toLowerCase().indexOf(queryString.toLowerCase()) === 0)
   }
 }
 
@@ -117,47 +108,44 @@ const handleSelect = (item) => {
 
 // 获取文章列表
 getArticlePageList()
-
 // 获取所有标签
 listAllTags()
-
-// 加载搜索建议字条
+// 加载搜索字条建议
 restaurants.value = loadAll()
 </script>
 
 <template>
   <div class="main-content">
-
     <!-- 左侧栏 -->
     <div class="left-column">
-      <!-- 搜索输入框 -->
-      <div class="demo-title">搜索</div>
-      <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
-        :trigger-on-focus="false" placeholder="文章标题" @select="handleSelect" />
-      <!-- 搜索按钮 -->
-      <el-button :icon="Search" circle @click="getArticlePageList" />
-      <!-- 标签列表 -->
-      <el-text class="mx-1">标签</el-text>
-      <div v-for="(v, index) in tagAllList" :key="v.id">
-        <el-check-tag style="margin-right: 5px; margin-bottom: 5px" :checked="v.isChecked" type="success"
-          @change="onChange(index)">
-          {{ v.tagName }}
-        </el-check-tag>
+      <!-- 搜索区域 -->
+      <div class="search-group">
+        <div class="demo-title">搜索</div>
+        <div class="search-box">
+          <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
+            :trigger-on-focus="false" placeholder="文章标题" @select="handleSelect" />
+          <el-button :icon="Search" circle @click="getArticlePageList" />
+        </div>
+      </div>
+      <!-- 标签区域 -->
+      <div class="tags-group">
+        <el-text class="mx-1">标签</el-text>
+        <div class="tag-list">
+          <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" style="margin-right: 5px; margin-bottom: 5px"
+            :checked="v.isChecked" type="success" @change="onChange(index)">
+            {{ v.tagName }}
+          </el-check-tag>
+        </div>
       </div>
     </div>
-
     <!-- 分割线 -->
     <div class="divider"></div>
-
     <!-- 右侧文章列表 -->
     <div class="right-column">
       <h3>文章列表</h3>
-
       <div v-for="article in articleList" :key="article.id" class="article-card">
-
         <!-- 左侧内容区域 -->
         <div class="card-content">
-
           <!-- 将标题和摘要包裹起来，防止它们被分开 -->
           <div class="text-wrapper">
             <h3 class="card-title">
@@ -167,7 +155,6 @@ restaurants.value = loadAll()
               {{ article.summary }}
             </p>
           </div>
-
           <!-- 底部互动栏 -->
           <div class="card-actions">
             <div class="action-item">
@@ -194,19 +181,14 @@ restaurants.value = loadAll()
             </div>
           </div>
         </div>
-
         <!-- 右侧图片区域：增加 v-if 判断，只有存在 cover 时才渲染 -->
         <div v-if="article.cover" class="card-image-wrapper">
           <img :src="article.cover" :alt="article.title" class="card-image" />
         </div>
       </div>
-
-      <div v-if="articleList.length === 0" class="empty-state">
-        暂无文章
-      </div>
+      <div v-if="articleList.length === 0" class="empty-state">暂无文章</div>
     </div>
   </div>
-
   <!-- 管理员编写文章按钮 -->
   <div v-if="userStore.isAdmin()">
     <div class="fixed-button-container">
@@ -215,12 +197,178 @@ restaurants.value = loadAll()
       </router-link>
     </div>
   </div>
-
   <el-backtop :right="100" :bottom="100" />
 </template>
 
 <style scoped>
-/* --- 核心修改：卡片布局 --- */
+/* --- 左侧栏视觉升级 --- */
+.left-column {
+  /* 1. 宽度加大：从220px调整为260px，更宽敞大气 */
+  width: 260px;
+  flex-shrink: 0;
+  /* 2. 内边距加大：增加呼吸感 */
+  padding: 30px;
+  /* 3. 背景色：使用纯白背景提升质感 */
+  background-color: #ffffff;
+  /* 4. 边框圆角：稍微加大一点圆角 */
+  border-radius: 16px;
+  /* 5. 阴影：增加阴影深度，让卡片浮起来，显得更“大” */
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+  /* 6. 边框：增加一道浅灰色边框，增强轮廓感 */
+  border: 1px solid #e5e7eb;
+  /* 7. 位置：增加右侧间距，与右侧内容分离 */
+  margin-right: 20px;
+}
+
+/* 搜索区域分组 */
+.search-group {
+  margin-bottom: 40px;
+  /* 增加底部间距，避免拥挤 */
+}
+
+.demo-title {
+  /* 字体加大加粗，提升标题感 */
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 15px;
+}
+
+/* 搜索框和按钮的组合样式 */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* --- 样式调整：移除内部阴影和边框 --- */
+  box-shadow: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  /* 保留外层边框 */
+}
+
+/* 搜索输入框样式 */
+.search-box .el-autocomplete {
+  width: 100%;
+}
+
+.search-box .el-input__wrapper {
+  /* --- 样式调整：清除内部阴影和右侧边框 --- */
+  box-shadow: none !important;
+  border-radius: 0;
+  border-right: none;
+  /* 移除右侧边框，与容器融合 */
+}
+
+.search-box .el-input__inner {
+  border: none;
+  height: 40px;
+  /* --- 样式调整：减小高度 --- */
+  /* --- 样式调整：减小字体和内边距 --- */
+  font-size: 14px;
+  padding: 0 10px;
+}
+
+/* 标签区域分组 */
+.tags-group {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  /* 增加标签组的间距 */
+}
+
+.tags-group .el-text {
+  font-weight: 700;
+  /* 字体更粗 */
+  color: #111827;
+  font-size: 1rem;
+  /* 字号加大 */
+}
+
+/* 标签列表容器 */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  /* --- 样式调整：减小标签间距 --- */
+}
+
+/* 优化 CheckTag 的样式 */
+.tag-list .el-check-tag {
+  margin: 0 !important;
+  /* --- 样式调整：减小内边距，恢复常规大小 --- */
+  padding: 4px 10px;
+  /* --- 样式调整：减小圆角 --- */
+  border-radius: 12px;
+  /* --- 样式调整：减小字体 --- */
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid #e5e7eb;
+  /* --- 样式调整：减小边框 --- */
+  min-height: 24px;
+  /* --- 样式调整：减小最小高度 --- */
+}
+
+/* 未选中状态 */
+.tag-list .el-check-tag:not(.is-checked) {
+  background-color: #f9fafb;
+  color: #4b5563;
+  /* --- 样式调整：移除阴影，保持扁平 --- */
+  box-shadow: none;
+}
+
+.tag-list .el-check-tag:not(.is-checked):hover {
+  border-color: #3b82f6;
+  color: #3b82f6;
+  /* --- 样式调整：移除悬停阴影 --- */
+  box-shadow: none;
+}
+
+/* 选中状态 */
+.tag-list .el-check-tag.is-checked {
+  background-color: #3b82f6 !important;
+  border-color: #2563eb !important;
+  color: white !important;
+  /* --- 样式调整：移除阴影 --- */
+  box-shadow: none;
+  font-weight: 600;
+  /* --- 样式调整：移除缩放，保持大小稳定 --- */
+  transform: none;
+}
+
+/* --- 原有右侧样式保持不变，仅做微调以适应新布局 --- */
+.main-content {
+  display: flex;
+  flex: 1;
+  padding: 30px 0;
+  position: relative;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.divider {
+  /* 隐藏默认分割线，因为我们已经通过 left-column 的背景和阴影实现了视觉分隔 */
+  display: none;
+}
+
+.right-column {
+  flex: 1;
+  padding: 20px;
+  background: white;
+  min-width: 0;
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.right-column>h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 16px;
+}
+
 .article-card {
   display: flex;
   justify-content: space-between;
@@ -231,10 +379,8 @@ restaurants.value = loadAll()
   height: 110px;
 }
 
-/* --- 核心修改：左侧内容区 --- */
 .card-content {
   flex: 1;
-  /* 默认右边距，给图片留空间 */
   padding-right: 20px;
   display: flex;
   flex-direction: column;
@@ -242,23 +388,14 @@ restaurants.value = loadAll()
   overflow: hidden;
 }
 
-/* 【新增】当右侧没有图片时（wrapper 为空），左侧内容占满全宽 */
 .card-content:has(+ .card-image-wrapper:empty),
-/* 兼容不支持 :has 的浏览器逻辑：如果父容器 .article-card 里没有 .card-image-wrapper，则调整 padding */
 .article-card:not(:has(.card-image-wrapper)) .card-content {
   padding-right: 0;
 }
 
-/* 注意：如果浏览器不支持 :has，可以使用下面的 JS 方案或者纯 CSS 方案 B（见下方注释） */
-/* 纯 CSS 方案 B (更通用): 利用 flex-grow 让 content 自动撑开，但需要移除固定的 padding-right */
-/* 这里为了简单起见，我们直接修改 .card-content 的 padding-right 为 0，并依靠 margin-left 来间隔图片 */
-
-
-/* 修正后的通用布局策略 */
 .card-content {
   flex: 1;
   padding-right: 0;
-  /* 移除固定 padding */
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -269,15 +406,12 @@ restaurants.value = loadAll()
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* 确保文字区域在有图片时，右侧留出间隙 */
   margin-right: 20px;
 }
 
-/* 当没有图片时，移除文字区域的右边距，让它占满 */
 .article-card:not(:has(.card-image-wrapper)) .text-wrapper {
   margin-right: 0;
 }
-
 
 .card-title {
   font-size: 16px;
@@ -302,7 +436,6 @@ restaurants.value = loadAll()
   text-overflow: ellipsis;
 }
 
-/* --- 核心修改：底部互动栏 --- */
 .card-actions {
   display: flex;
   gap: 12px;
@@ -329,7 +462,6 @@ restaurants.value = loadAll()
   height: 14px;
 }
 
-/* 图片区域 */
 .card-image-wrapper {
   flex-shrink: 0;
   width: 140px;
@@ -340,7 +472,6 @@ restaurants.value = loadAll()
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 图片在左边内容的右侧，不需要额外的 margin，因为 flex 布局会自动排列 */
 }
 
 .card-image {
@@ -362,7 +493,6 @@ restaurants.value = loadAll()
 
   .text-wrapper {
     margin-right: 0;
-    /* 移动端重置边距 */
   }
 
   .card-actions {
@@ -374,44 +504,6 @@ restaurants.value = loadAll()
     width: 100%;
     height: 140px;
   }
-}
-
-/* --- 布局样式 --- */
-.main-content {
-  display: flex;
-  flex: 1;
-  padding: 0 20px;
-  margin-bottom: 60px;
-  position: relative;
-  max-width: 1000px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.left-column {
-  width: 140px;
-  flex-shrink: 0;
-  padding: 20px 0;
-}
-
-.divider {
-  width: 1px;
-  background: #ddd;
-  margin: 0 15px;
-  flex-shrink: 0;
-}
-
-.right-column {
-  flex: 1;
-  padding: 20px;
-  background: white;
-  min-width: 0;
-}
-
-.right-column>h3 {
-  margin-top: 0;
-  margin-bottom: 15px;
-  font-size: 16px;
 }
 
 .empty-state {
@@ -445,29 +537,5 @@ restaurants.value = loadAll()
 .enlarged-edit-button:hover {
   transform: translateY(-15px) scale(1.05);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
-}
-
-.demo-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.demo-title {
-  font-size: 0.875rem;
-  color: var(--el-text-color-secondary);
-  min-height: 2.5em;
-  display: flex;
-  align-items: center;
-}
-
-@media screen and (max-width: 768px) {
-  .demo-autocomplete {
-    gap: 1rem;
-  }
-
-  .demo-block {
-    width: 100%;
-  }
 }
 </style>
