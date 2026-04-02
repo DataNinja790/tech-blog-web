@@ -131,8 +131,8 @@ restaurants.value = loadAll()
       <div class="tags-group">
         <el-text class="mx-1">标签</el-text>
         <div class="tag-list">
-          <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" style="margin-right: 5px; margin-bottom: 5px"
-            :checked="v.isChecked" type="success" @change="onChange(index)">
+          <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" :checked="v.isChecked" type="success"
+            @change="onChange(index)">
             {{ v.tagName }}
           </el-check-tag>
         </div>
@@ -203,31 +203,22 @@ restaurants.value = loadAll()
 <style scoped>
 /* --- 左侧栏视觉升级 --- */
 .left-column {
-  /* 1. 宽度加大：从220px调整为260px，更宽敞大气 */
   width: 260px;
   flex-shrink: 0;
-  /* 2. 内边距加大：增加呼吸感 */
   padding: 30px;
-  /* 3. 背景色：使用纯白背景提升质感 */
   background-color: #ffffff;
-  /* 4. 边框圆角：稍微加大一点圆角 */
   border-radius: 16px;
-  /* 5. 阴影：增加阴影深度，让卡片浮起来，显得更“大” */
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
-  /* 6. 边框：增加一道浅灰色边框，增强轮廓感 */
   border: 1px solid #e5e7eb;
-  /* 7. 位置：增加右侧间距，与右侧内容分离 */
   margin-right: 20px;
 }
 
 /* 搜索区域分组 */
 .search-group {
   margin-bottom: 40px;
-  /* 增加底部间距，避免拥挤 */
 }
 
 .demo-title {
-  /* 字体加大加粗，提升标题感 */
   font-size: 1rem;
   font-weight: 600;
   color: #374151;
@@ -239,35 +230,27 @@ restaurants.value = loadAll()
   display: flex;
   align-items: center;
   gap: 10px;
-  /* --- 样式调整：移除内部阴影和边框 --- */
   box-shadow: none;
   border-radius: 10px;
   overflow: hidden;
   background-color: white;
   border: 1px solid #e5e7eb;
-  /* 保留外层边框 */
 }
 
-/* 搜索输入框样式 */
-.search-box .el-autocomplete {
-  width: 100%;
-}
-
-.search-box .el-input__wrapper {
-  /* --- 样式调整：清除内部阴影和右侧边框 --- */
+/* --- 修复：彻底清除搜索框内部边框 --- */
+.search-box :deep(.el-input__wrapper) {
   box-shadow: none !important;
   border-radius: 0;
-  border-right: none;
-  /* 移除右侧边框，与容器融合 */
+  border: none;
 }
 
-.search-box .el-input__inner {
-  border: none;
+.search-box :deep(.el-input__inner) {
+  border: none !important;
+  outline: none;
   height: 40px;
-  /* --- 样式调整：减小高度 --- */
-  /* --- 样式调整：减小字体和内边距 --- */
   font-size: 14px;
   padding: 0 10px;
+  transition: none;
 }
 
 /* 标签区域分组 */
@@ -275,15 +258,12 @@ restaurants.value = loadAll()
   display: flex;
   flex-direction: column;
   gap: 15px;
-  /* 增加标签组的间距 */
 }
 
 .tags-group .el-text {
   font-weight: 700;
-  /* 字体更粗 */
   color: #111827;
   font-size: 1rem;
-  /* 字号加大 */
 }
 
 /* 标签列表容器 */
@@ -291,38 +271,39 @@ restaurants.value = loadAll()
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  /* --- 样式调整：减小标签间距 --- */
 }
 
-/* 优化 CheckTag 的样式 */
+/* --- 优化：标签文字居中与尺寸调整 --- */
 .tag-list .el-check-tag {
   margin: 0 !important;
-  /* --- 样式调整：减小内边距，恢复常规大小 --- */
-  padding: 4px 10px;
-  /* --- 样式调整：减小圆角 --- */
+  /* 增加左右内边距，让文字居中 */
+  padding: 5px 12px;
+  /* 圆角与尺寸匹配 */
   border-radius: 12px;
-  /* --- 样式调整：减小字体 --- */
+  /* 字体大小适中 */
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* 保持边框 */
   border: 1px solid #e5e7eb;
-  /* --- 样式调整：减小边框 --- */
-  min-height: 24px;
-  /* --- 样式调整：减小最小高度 --- */
+  /* 设定固定高度，确保垂直居中 */
+  min-height: 32px;
+  /* 调整行高 */
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 未选中状态 */
 .tag-list .el-check-tag:not(.is-checked) {
   background-color: #f9fafb;
   color: #4b5563;
-  /* --- 样式调整：移除阴影，保持扁平 --- */
   box-shadow: none;
 }
 
 .tag-list .el-check-tag:not(.is-checked):hover {
   border-color: #3b82f6;
   color: #3b82f6;
-  /* --- 样式调整：移除悬停阴影 --- */
   box-shadow: none;
 }
 
@@ -331,14 +312,12 @@ restaurants.value = loadAll()
   background-color: #3b82f6 !important;
   border-color: #2563eb !important;
   color: white !important;
-  /* --- 样式调整：移除阴影 --- */
   box-shadow: none;
   font-weight: 600;
-  /* --- 样式调整：移除缩放，保持大小稳定 --- */
   transform: none;
 }
 
-/* --- 原有右侧样式保持不变，仅做微调以适应新布局 --- */
+/* --- 以下为右侧文章列表等原有样式，保持不变 --- */
 .main-content {
   display: flex;
   flex: 1;
@@ -350,7 +329,6 @@ restaurants.value = loadAll()
 }
 
 .divider {
-  /* 隐藏默认分割线，因为我们已经通过 left-column 的背景和阴影实现了视觉分隔 */
   display: none;
 }
 
@@ -391,15 +369,6 @@ restaurants.value = loadAll()
 .card-content:has(+ .card-image-wrapper:empty),
 .article-card:not(:has(.card-image-wrapper)) .card-content {
   padding-right: 0;
-}
-
-.card-content {
-  flex: 1;
-  padding-right: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
 }
 
 .text-wrapper {
