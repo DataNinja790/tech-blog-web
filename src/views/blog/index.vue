@@ -2,7 +2,7 @@
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import { Edit, Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
-import { getArticlePageListApi } from '@/api/blog'
+import { getArticlePageListApi, likeOrControllArticleApi } from '@/api/blog'
 import { ref } from 'vue'
 import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM } from '@/utils/constants'
@@ -19,10 +19,11 @@ const tagAllList = ref([])
 
 // 搜索表单
 const query = ref({
-  page: 1, // 分页页
-  pageSize: 100, // 分页大小
-  title: '', // 文章标题（模糊搜索）
-  tagIds: [], // 标签ID列表
+  page: 1,        // 分页页
+  pageSize: 100,  // 分页大小
+  title: '',      // 文章标题（模糊搜索）
+  tagIds: [],     // 标签ID列表
+  status: 1,      // 文章状态（1表示已发布）
 })
 
 // 总条数
@@ -30,21 +31,16 @@ const total = ref(0);
 
 // 获取所有标签
 const listAllTags = async () => {
-  try {
-    const result = await listAllTagsApi()
-    if (result.code == 200) {
-      if (result.data) {
-        tagAllList.value = result.data
-        // 添加是否被选中的属性，默认为false
-        for (let i = 0; i < tagAllList.value.length; i++) {
-          tagAllList.value[i].isChecked = false
-        }
+  const result = await listAllTagsApi()
+  if (result.code == 200) {
+    if (result.data) {
+      tagAllList.value = result.data
+      // 添加是否被选中的属性，默认为false
+      for (let i = 0; i < tagAllList.value.length; i++) {
+        tagAllList.value[i].isChecked = false
       }
-    } else {
-      errorMessage(ERROR_SYSTEM)
     }
-  } catch (err) {
-    console.log(err)
+  } else {
     errorMessage(ERROR_SYSTEM)
   }
 }
@@ -106,6 +102,17 @@ const handleSelect = (item) => {
   console.log(item)
 }
 
+const likeOrControllArticle = async (articleId, actionType) => {
+  const actionInfo = {
+    articleId: articleId,
+    actionType: actionType
+  }
+  const result = await likeOrControllArticleApi(actionInfo)
+  if (result.code == 200) {
+    successMessage("操作成功")
+  }
+}
+
 // 获取文章列表
 getArticlePageList()
 // 获取所有标签
@@ -157,7 +164,8 @@ restaurants.value = loadAll()
           </div>
           <!-- 底部互动栏 -->
           <div class="card-actions">
-            <div class="action-item">
+            <!-- 点赞按钮 -->
+            <div class="action-item" @click.stop="likeOrControllArticle(article.id, 0)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path
                   d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -165,12 +173,14 @@ restaurants.value = loadAll()
               </svg>
               <span>{{ article.likeCount }}</span>
             </div>
+            <!-- 评论按钮 -->
             <div class="action-item">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
               <span>{{ article.commentCount }}</span>
             </div>
+            <!-- 收藏按钮 -->
             <div class="action-item">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon
@@ -187,14 +197,6 @@ restaurants.value = loadAll()
         </div>
       </div>
       <div v-if="articleList.length === 0" class="empty-state">暂无文章</div>
-    </div>
-  </div>
-  <!-- 管理员编写文章按钮 -->
-  <div v-if="userStore.isAdmin()">
-    <div class="fixed-button-container">
-      <router-link to="/article/new">
-        <el-button type="primary" :icon="Edit" circle class="enlarged-edit-button" />
-      </router-link>
     </div>
   </div>
   <el-backtop :right="100" :bottom="100" />

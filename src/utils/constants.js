@@ -13,3 +13,5 @@ export const LOCAL_STORAGE_KEY = 'userInfo'
 export const IS_LOGIN_SESSION_KEY = 'isLogin'
 
 export const LOGIN_EXPIRED = '登录过期，请重新登录'
+
+export const LOGIN_REQUIRED = '未登录，请先登录'

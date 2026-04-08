@@ -14,7 +14,9 @@ const app = createApp(App)
 app.use(createPinia())
 const userStore = useUserStore()
 sessionStorage.setItem(IS_LOGIN_SESSION_KEY, true)
-await userStore.refreshUserInfo()
+try {
+  await userStore.refreshUserInfo()
+} catch (error) {}
 sessionStorage.removeItem(IS_LOGIN_SESSION_KEY)
 
 app.config.errorHandler = (err) => {

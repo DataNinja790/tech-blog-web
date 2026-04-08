@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED } from '@/utils/constants'
 import { errorMessage } from '@/utils/message'
-import { ERROR_SYSTEM } from '@/utils/constants'
+import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
 
 // 是否刷新中
@@ -76,33 +76,39 @@ request.interceptors.response.use(
       // 未登录或登录失效，需要刷新token并重发请求
       if (error.response.status === 401) {
         try {
-          console.log('检测到401，需要刷新token')
-          if (!isRefreshing) {
+          console.log('检测到401，需要刷新token：', isRefreshing)
+          if (!userStore.isLogin()) {
+            errorMessage(LOGIN_REQUIRED)
+            return Promise.reject(error)
+          } else if (!isRefreshing) {
             isRefreshing = true
             // 刷新token
             await userStore.refreshUserInfo()
             console.log('token刷新成功')
-            if (userStore.isLogin()) {
-              // 刷新成功，重试队列中的请求
-              await retryQueue.retryRequest()
-              console.log('重试队列中的请求成功')
-              // 重试当前请求
-              const retryResult = await request(error.config)
-              console.log('重试当前请求成功', retryResult)
-              // 返回重试结果
-              return retryResult
-            } else {
-              // 刷新失败，清除登录状态
-              userStore.logout()
-              // 提示用户登录过期
-              errorMessage(LOGIN_EXPIRED)
-            }
+            // 刷新成功，重试队列中的请求
+            await retryQueue.retryRequest()
+            console.log('重试队列中的请求成功')
+            // 重试当前请求
+            const retryResult = await request(error.config)
+            console.log('重试当前请求成功', retryResult)
+            // 返回重试结果
+            return retryResult
+          } else if (error.config.url.includes('/refresh')) {
+            // 刷新token的请求失败了，直接返回错误
+            return Promise.reject(error)
           } else {
             // 已经在刷新token，将当前请求加入重试队列
             return retryQueue.addReyryRequest(error.config)
           }
         } catch (refreshError) {
-          console.error('刷新token失败:', refreshError)
+          if (!userStore.isLogin()) {
+            console.error('刷新token失败:', refreshError)
+            // 刷新失败，清除登录状态
+            userStore.logout()
+            // 提示用户登录过期
+            errorMessage(LOGIN_EXPIRED)
+          }
+          return Promise.reject(error)
         } finally {
           // 刷新完成，重置状态
           isRefreshing = false
@@ -116,6 +122,7 @@ request.interceptors.response.use(
     }
 
     // 网络错误或其他未知错误
+    console.log('网络错误或未知错误:', error)
     errorMessage(ERROR_SYSTEM)
     return Promise.reject(error)
   },

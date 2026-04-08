@@ -6,15 +6,22 @@ import { saveArticleApi, uploadApi, getArticleApi, listAllTagsApi, publishArticl
 import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, ARTICLE_ID } from '@/utils/constants'
 import { ElMessageBox } from 'element-plus'
-import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useRouter, onBeforeRouteLeave, useRoute } from 'vue-router'
+import { useUserStore } from '@/stores/user'
 
 // 路由对象
 const router = useRouter()
 
+// 当前路由对象
+const route = useRoute()
+
+// 用户信息
+const userStore = useUserStore()
+
 // 保存博客的对象
 const articleForm = reactive({
   id: null,
-  title: '未命名草稿',
+  title: '',
   content: '',
   originalId: null,
   tags: []
@@ -23,73 +30,67 @@ const articleForm = reactive({
 // 记录用户是否修改但没有保存
 let isEdit = false
 
+// 获取当前的博客id
+if (route.params.id) {
+  articleForm.id = Number(route.params.id)
+}
+
+// 刷新页面时，获取当前博客的id
+if (sessionStorage.getItem(ARTICLE_ID)) {
+  articleForm.id = sessionStorage.getItem(ARTICLE_ID)
+}
+
 // 所有标签
 const tagAllList = ref([])
 
 // 发布框是否出现
 const publishFormVisible = ref(false)
 
-// 刷新页面时，获取当前博客的id
-articleForm.id = sessionStorage.getItem(ARTICLE_ID)
-
 const myQuillEditor = ref(null)
 
 // 保存博客
 const saveArticle = async () => {
-  try {
-    console.log("开始保存文章")
-    if (articleForm.content === '') {
-      errorMessage("文章内容不能为空")
-      return
-    }
-    if (articleForm.title === '') {
-      articleForm.title = '未命名草稿'
-    }
-    const result = await saveArticleApi(articleForm)
-    console.log("保存文章resule：", result)
-    if (result.code === 200) {
-      sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
-      articleForm.id = result.data
-      isEdit = false
-      successMessage("保存成功")
-    } else if (result.msg) {
-      errorMessage(result.msg)
-    }
-  } catch {
-    errorMessage("文章保存失败")
+  console.log("开始保存文章")
+  if (articleForm.content === '') {
+    errorMessage("文章内容不能为空")
+    return
+  }
+  const result = await saveArticleApi(articleForm)
+  console.log("保存文章resule：", result)
+  if (result.code === 200) {
+    sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
+    articleForm.id = result.data
+    isEdit = false
+    successMessage("保存成功")
   }
 }
 
 // 发布文章
 const publishArticle = async () => {
-  try {
-    articleForm.tags.length = 0
-    for (let i = 0; i < tagAllList.value.length; i++) {
-      if (tagAllList.value[i].isChecked) {
-        articleForm.tags.push(tagAllList.value[i].id)
-      }
+  articleForm.tags.length = 0
+  for (let i = 0; i < tagAllList.value.length; i++) {
+    if (tagAllList.value[i].isChecked) {
+      articleForm.tags.push(tagAllList.value[i].id)
     }
-    if (articleForm.title === '') {
-      errorMessage("请输入标题")
-      return
-    } else if (articleForm.tags && articleForm.tags.length === 0) {
-      errorMessage("请选择标签")
-      return
-    } else if (articleForm.content === '') {
-      errorMessage("博客内容不能为空")
-      return
-    }
-    const result = await publishArticleApi(articleForm)
-    console.log("发布文章result：", result)
-    if (result.code === 200) {
-      console.log("发布成功")
-      successMessage("发布成功")
-      router.go(-1)
-    } else if (result.msg) {
-      errorMessage(result.msg)
-    }
-  } catch (err) {
-    errorMessage(ERROR_SYSTEM)
+  }
+  if (articleForm.title === '') {
+    errorMessage("请输入标题")
+    return
+  } else if (articleForm.tags && articleForm.tags.length === 0) {
+    errorMessage("请选择标签")
+    return
+  } else if (articleForm.content === '') {
+    errorMessage("博客内容不能为空")
+    return
+  }
+  const result = await publishArticleApi(articleForm)
+  console.log("发布文章result：", result)
+  if (result.code === 200) {
+    console.log("发布成功")
+    successMessage("发布成功")
+    router.push({ name: 'blog' })
+  } else if (result.msg) {
+    errorMessage(result.msg)
   }
 }
 
@@ -208,18 +209,13 @@ const quit = () => {
       type: 'warning',
     }
   ).then(async () => {
-    await saveArticle() // 修复了此处的函数名拼写错误 (savearticle -> saveArticle)
+    await saveArticle()
     router.go(-1)
   }).catch((action) => {
     if (!(action === 'close')) {
       router.go(-1)
     }
   })
-}
-
-// 获取当前编辑的博客
-if (articleForm.id) {
-  getArticle()
 }
 
 // 获取所有标签
@@ -234,6 +230,12 @@ onBeforeRouteLeave((to, form, next) => {
   articleForm.originalId = null
   next()
 })
+
+// 如果有文章id，说明是编辑文章，获取文章内容并显示在编辑器上
+console.log("当前文章id：", articleForm.id)
+if (articleForm.id) {
+  getArticle()
+}
 </script>
 
 <template>

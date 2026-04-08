@@ -1,7 +1,10 @@
-<script setup></script>
+<script setup>
+import login from "@/views/login/index.vue";
+</script>
 
 <template>
-  <router-view></router-view>
+  <router-view />
+  <login />
 </template>
 
 <style scoped></style>
