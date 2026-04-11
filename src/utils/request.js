@@ -1,8 +1,9 @@
 import axios from 'axios'
-import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED } from '@/utils/constants'
+import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED, DOMAIN_NAME } from '@/utils/constants'
 import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
+import { openLoginDialog } from '@/stores/login'
 
 // 是否刷新中
 let isRefreshing = false
@@ -36,9 +37,9 @@ const retryQueue = {
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: 'http://localhost:5173',
+  baseURL: `${DOMAIN_NAME}`,
   timeout: 600000,
-  validateStatus: (status) => status >= 200 && status < 300,
+  validateStatus: (status) => status >= 200 && status < 400,
 })
 request.defaults.withCredentials = true
 
@@ -79,6 +80,8 @@ request.interceptors.response.use(
           console.log('检测到401，需要刷新token：', isRefreshing)
           if (!userStore.isLogin()) {
             errorMessage(LOGIN_REQUIRED)
+            // 弹登录窗口
+            openLoginDialog()
             return Promise.reject(error)
           } else if (!isRefreshing) {
             isRefreshing = true
@@ -107,6 +110,8 @@ request.interceptors.response.use(
             userStore.logout()
             // 提示用户登录过期
             errorMessage(LOGIN_EXPIRED)
+            // 弹登录窗口
+            openLoginDialog()
           }
           return Promise.reject(error)
         } finally {

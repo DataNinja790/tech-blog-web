@@ -12,13 +12,18 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  // 反向代理
   server: {
+    // 放行所有地址访问
+    host: '0.0.0.0',
+    port: 5173,
+    // 反向代理
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
     },
+    // 域名白名单，允许来自任何域的访问
+    allowedHosts: true,
   },
 })

@@ -8,6 +8,8 @@ import loginAdminView from '@/views/loginAdmin/index.vue'
 import articleNewView from '@/views/blogEdit/index.vue'
 import notFoundView from '@/views/notFound/index.vue'
 import blogDraftsView from '@/views/blogDrafts/index.vue'
+import loginWaitView from '@/views/loginWait/index.vue'
+import blogDetailView from '@/views/blogDetail/index.vue'
 import { useUserStore } from '@/stores/user'
 
 const router = createRouter({
@@ -28,6 +30,8 @@ const router = createRouter({
     { path: '/login/admin', name: 'loginAdmin', component: loginAdminView },
     { path: '/article/new', name: 'articleNew', component: articleNewView },
     { path: '/article/edit/:id', name: 'articleEdit', component: articleNewView },
+    { path: '/login/wait', name: 'loginWait', component: loginWaitView },
+    { path: '/blog/:id', name: 'blogDetail', component: blogDetailView },
     { path: '/404', name: '404', component: notFoundView },
   ],
 })

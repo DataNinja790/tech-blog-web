@@ -1,12 +1,14 @@
 <script setup>
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { Edit, Search } from '@element-plus/icons-vue'
-import { useUserStore } from '@/stores/user'
-import { getArticlePageListApi, likeOrControllArticleApi } from '@/api/blog'
 import { ref } from 'vue'
-import { errorMessage } from '@/utils/message'
-import { ERROR_SYSTEM } from '@/utils/constants'
-import { listAllTagsApi } from '@/api/blogEdit'
+import { useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { listAllTagsApi } from '@/api/blog'
+import { Edit, Search } from '@element-plus/icons-vue'
+import { successMessage, errorMessage } from '@/utils/message'
+import { ERROR_SYSTEM, LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
+import { getArticlePageListApi, likeOrControllArticleApi } from '@/api/blog'
+import { ro } from 'element-plus/es/locales.mjs'
 
 // 用户信息
 const userStore = useUserStore()
@@ -16,6 +18,8 @@ const articleList = ref([])
 const restaurants = ref([])
 // 所有标签
 const tagAllList = ref([])
+// 路由实例
+const router = useRouter()
 
 // 搜索表单
 const query = ref({
@@ -63,6 +67,7 @@ const onChange = async (index) => {
 // 获取文章列表的方法
 const getArticlePageList = async () => {
   const result = await getArticlePageListApi(query);
+  console.log(result)
   if (result.code === 200) {
     articleList.value = result.data.articleList
     total.value = result.data.total
@@ -102,6 +107,7 @@ const handleSelect = (item) => {
   console.log(item)
 }
 
+// 点赞或收藏文章的方法，actionType为0表示点赞，1表示收藏
 const likeOrControllArticle = async (articleId, actionType) => {
   const actionInfo = {
     articleId: articleId,
@@ -110,6 +116,8 @@ const likeOrControllArticle = async (articleId, actionType) => {
   const result = await likeOrControllArticleApi(actionInfo)
   if (result.code == 200) {
     successMessage("操作成功")
+    // 刷新文章列表
+    await getArticlePageList()
   }
 }
 
@@ -147,10 +155,12 @@ restaurants.value = loadAll()
     </div>
     <!-- 分割线 -->
     <div class="divider"></div>
+
     <!-- 右侧文章列表 -->
     <div class="right-column">
       <h3>文章列表</h3>
-      <div v-for="article in articleList" :key="article.id" class="article-card">
+      <div v-for="article in articleList" :key="article.id" class="article-card"
+        @click="router.push(`/blog/${article.id}`)">
         <!-- 左侧内容区域 -->
         <div class="card-content">
           <!-- 将标题和摘要包裹起来，防止它们被分开 -->
@@ -165,7 +175,7 @@ restaurants.value = loadAll()
           <!-- 底部互动栏 -->
           <div class="card-actions">
             <!-- 点赞按钮 -->
-            <div class="action-item" @click.stop="likeOrControllArticle(article.id, 0)">
+            <div class="action-item" @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path
                   d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -181,7 +191,7 @@ restaurants.value = loadAll()
               <span>{{ article.commentCount }}</span>
             </div>
             <!-- 收藏按钮 -->
-            <div class="action-item">
+            <div class="action-item" @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon
                   points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
@@ -196,7 +206,7 @@ restaurants.value = loadAll()
           <img :src="article.cover" :alt="article.title" class="card-image" />
         </div>
       </div>
-      <div v-if="articleList.length === 0" class="empty-state">暂无文章</div>
+      <div v-if="articleList?.length === 0" class="empty-state">暂无文章</div>
     </div>
   </div>
   <el-backtop :right="100" :bottom="100" />
