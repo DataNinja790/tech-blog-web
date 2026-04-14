@@ -35,3 +35,11 @@ export const listAllTagsApi = async () => await request.get('/api/tag/list')
 // 发布文章
 export const publishArticleApi = async (articleForm) =>
   await request.post('/api/article/publish', articleForm)
+
+// 发布评论
+export const submitCommentApi = async (commentInfo) =>
+  await request.post('/api/article/action/comment', commentInfo)
+
+// 获取所有父评论
+export const getFatherCommentsApi = async (articleId) =>
+  await request.get(`/api/article/action/comments/father/${articleId}`)
