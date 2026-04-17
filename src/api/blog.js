@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import { LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
 
 // 获取文章列表
 export const getArticlePageListApi = async (query) =>
@@ -43,3 +44,28 @@ export const submitCommentApi = async (commentInfo) =>
 // 获取所有父评论
 export const getFatherCommentsApi = async (articleId) =>
   await request.get(`/api/article/action/comments/father/${articleId}`)
+
+// 获取指定父评论的子评论列表
+export const getChildCommentsApi = async (articleId, fatherCommentIds) =>
+  await request.get('/api/article/action/comments/child', {
+    params: {
+      articleId: articleId,
+      fatherCommentIds: fatherCommentIds,
+    },
+  })
+
+// 获取用户点赞的博客列表
+export const getUserLikeListApi = async () =>
+  await request.get('/api/user/article/action', {
+    params: {
+      actionType: LIKE_TYPE,
+    },
+  })
+
+// 获取用户收藏的博客列表
+export const getUserCollectListApi = async () =>
+  await request.get('/api/user/article/action', {
+    params: {
+      actionType: COLLECT_TYPE,
+    },
+  })

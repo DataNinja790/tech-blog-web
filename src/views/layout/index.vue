@@ -260,3 +260,12 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   font-weight: 500;
 }
 </style>
+
+<!-- 全局背景修复：确保页面根元素使用一致的灰色背景，移除任何意外的白色空白区域 -->
+<style>
+html,
+body,
+#app {
+  background-color: #f5f7fa !important;
+}
+</style>

@@ -1,15 +1,17 @@
 <script setup>
-import { getArticleApi } from '@/api/blog'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted } from 'vue'
 import { LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
 import { likeOrControllArticleApi } from '@/api/blog'
 import { successMessage, errorMessage } from '@/utils/message'
-import { submitCommentApi, getFatherCommentsApi } from '@/api/blog'
+import { submitCommentApi, getFatherCommentsApi, getChildCommentsApi, getArticleApi } from '@/api/blog'
 import { useUserStore } from '@/stores/user'
 
 // 路由信息
 const route = useRoute()
+
+// 用于返回上一页
+const router = useRouter()
 
 // 文章加载状态
 const loading = ref(true)
@@ -18,10 +20,12 @@ const loading = ref(true)
 const article = ref({})
 
 // 文章id，从路由参数获取
-const articleId = route.params.id
+const articleId = Number(route.params.id)
 
 // 用户信息
 const userStore = useUserStore()
+
+// 使用 userStore.isArticleCollected(articleId) 直接判断收藏状态，无需本地 ref
 
 // 评论内容
 const commentContent = ref('')
@@ -36,7 +40,7 @@ const replyContent = ref('')
 // 有一下属性
 // 父评论信息：fatherComment
 // 子评论是否展开：childCommentsVisible（默认false）
-// 子评论列表：每个子评论包含子评论信息和子评论的用户信息 childComments:[{childComment, childCommentUser}]
+// 子评论列表：每个子评论包含子评论信息和子评论的用户信息 childComments:[]
 const commentList = ref([])
 
 // 评论回复框的显示/隐藏
@@ -57,7 +61,7 @@ const cancelReply = () => {
 	replyContent.value = ''
 }
 
-// 获取父评论列表
+// 获取所有父评论列表
 const getFatherComments = async () => {
 	// 更新评论列表
 	const result = await getFatherCommentsApi(articleId)
@@ -65,25 +69,51 @@ const getFatherComments = async () => {
 		for (let i = 0; i < result.data.length; i++) {
 			if (i < commentList.value.length) {
 				commentList.value[i].fatherComment = result.data[i]
-			}
-			else {
-				commentList.value.push(
-					{
-						fatherComment: result.data[i],
-						childCommentsVisible: false,
-						childComments: []
-					}
-				)
+			} else {
+				commentList.value.push({
+					fatherComment: result.data[i],
+					childCommentsVisible: false,
+					childComments: []
+				})
 			}
 		}
 	}
 	console.log("父评论列表：", commentList.value)
 }
 
+// 获取所有子评论
+const getChildComments = async () => {
+	const fatherCommentIds = []
+	for (let i = 0; i < commentList.value.length; i++) {
+		fatherCommentIds.push(commentList.value[i].fatherComment.id)
+	}
+	console.log("需要获取子评论的父评论ID列表：", fatherCommentIds)
+	if (fatherCommentIds.length == 0) {
+		console.log("没有需要获取子评论的父评论")
+		return
+	}
+	const result = await getChildCommentsApi(articleId, fatherCommentIds)
+	if (result.data instanceof Map) {
+		console.log("这是一个 Map（哈希表）");
+	}
+	console.log("获取子评论接口返回结果：", result)
+	if (result.code == 200) {
+		if (result.data == null || result.data.size == 0) {
+			console.log("没有需要获取的子评论")
+			return
+		}
+		for (let i = 0; i < commentList.value.length; i++) {
+			if (result.data[commentList.value[i].fatherComment.id]) {
+				commentList.value[i].childComments = result.data[commentList.value[i].fatherComment.id] || []
+			}
+		}
+	}
+	console.log("子评论列表：", commentList.value)
+}
+
 // 发布评论
 const submitComment = async () => {
 	if (!commentContent.value.trim()) return
-
 	const newComment = {
 		articleId: article.value.id,
 		commentContent: commentContent.value,
@@ -93,22 +123,58 @@ const submitComment = async () => {
 		successMessage("评论发布成功")
 		// 刷新父评论列表
 		await getFatherComments()
+		// 刷新子评论列表
+		await getChildComments()
 	} else {
 		errorMessage(result.message || "评论发布失败")
 	}
+	// 发表评论成功后，重置状态
+	activeReplyId.value = null
 	commentContent.value = ''
 }
 
 // 回复评论
-const submitReply = async (targetCommentId) => {
+const submitReply = async (fatherCommentId, replyCommentId, replyUserId) => {
 	if (!replyContent.value.trim()) return
+	const newComment = {
+		articleId: articleId,
+		commentContent: replyContent.value,
+		fatherCommentId: fatherCommentId,
+		replyCommentId: replyCommentId || null,
+		replyUserId: replyUserId || null
+	}
+	const result = await submitCommentApi(newComment)
+	if (result.code == 200) {
+		// 展开子评论列表
+		for (let i = 0; i < commentList.value.length; i++) {
+			if (commentList.value[i].fatherComment.id === fatherCommentId) {
+				commentList.value[i].childCommentsVisible = true
+				break
+			}
+		}
+		successMessage("回复发布成功")
+		// 刷新父评论列表
+		await getFatherComments()
+		// 刷新子评论列表
+		await getChildComments()
+	} else {
+		errorMessage(result.message || "回复发布失败")
+	}
+	// 发表评论成功后，重置状态
+	activeReplyId.value = null
+	commentContent.value = ''
+}
 
-	// 这里可以调用 API
-	console.log(`回复评论 ${targetCommentId}:`, replyContent.value)
-	alert(`回复成功：${replyContent.value}`)
-
-	// 实际项目中这里会 push 到子评论列表，为了演示简单，只做重置
-	cancelReply()
+// 展开和关闭子评论列表
+const unfoldChildComments = async (fatherCommentId) => {
+	// 刷新子评论列表
+	await getChildComments()
+	for (let i = 0; i < commentList.value.length; i++) {
+		if (commentList.value[i].fatherComment.id === fatherCommentId) {
+			commentList.value[i].childCommentsVisible = !commentList.value[i].childCommentsVisible
+			break
+		}
+	}
 }
 
 // 获取文章详情
@@ -117,10 +183,42 @@ const getArticle = async () => {
 		const res = await getArticleApi(articleId)
 		article.value = res.data
 		if (!article.value.id) article.value.id = articleId
+		// 规范文章中的图片：移除宽高属性与内联宽高，添加响应式样式
+		if (article.value.content) {
+			article.value.content = normalizeImagesHtml(article.value.content)
+		}
 	} catch (error) {
 		console.error('获取文章失败', error)
 	} finally {
 		loading.value = false
+	}
+}
+
+// 在渲染之前规范图片 HTML，去掉 width/height 内联属性并添加响应式样式
+// 这样可以保证在任何页面（列表页、详情页）中图片都能正确缩放，
+// 不会因为原始 HTML 中的宽高属性而导致图片过大或过小
+const normalizeImagesHtml = (html) => {
+	try {
+		const parser = new DOMParser()
+		const doc = parser.parseFromString(html, 'text/html')
+		const imgs = doc.querySelectorAll('img')
+		imgs.forEach(img => {
+			// 移除属性
+			img.removeAttribute('width')
+			img.removeAttribute('height')
+			// 清除可能存在的内联宽高样式
+			try {
+				img.style.width = ''
+				img.style.height = ''
+			} catch (e) { }
+			// 添加响应式内联样式，保证在任何页都能正确缩放
+			img.style.maxWidth = '100%'
+			img.style.height = 'auto'
+			img.style.display = 'block'
+		})
+		return doc.body.innerHTML
+	} catch (e) {
+		return html
 	}
 }
 
@@ -135,32 +233,49 @@ const likeOrControllArticle = async (articleId, actionType) => {
 		successMessage("操作成功")
 		// 刷新文章详情以更新点赞/收藏状态
 		await getArticle()
+		// 同步用户的点赞/收藏列表，保证其它页面的状态一致
+		if (actionType === LIKE_TYPE) {
+			await userStore.updateLikeList()
+		} else if (actionType === COLLECT_TYPE) {
+			await userStore.updateCollectList()
+		}
 	}
 }
 
-onMounted(() => {
+onMounted(async () => {
 	// 刷新父评论列表
-	getFatherComments()
+	await getFatherComments()
+	// 刷新子评论列表
+	await getChildComments()
 	// 获取文章详情
-	getArticle()
+	await getArticle()
+	console.log("文章详情：", article.value)
+	await userStore.updateLikeList()
+	await userStore.updateCollectList()
+	console.log("收藏状态：", userStore.isArticleCollected(articleId))
 })
 </script>
 
 <template>
 	<div class="page-container">
 		<div v-if="loading" class="loading">加载中...</div>
-
 		<article v-else class="article-content-container">
 			<!-- 头部区域 -->
 			<header class="article-header">
+				<button class="back-button" @click="router.back()" aria-label="返回上一级" title="返回">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+						stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+						<polyline points="15 18 9 12 15 6"></polyline>
+					</svg>
+				</button>
 				<h1 class="title">{{ article.title }}</h1>
 				<div class="meta-info">
-					<span>发布于：{{ article.createTime || '未知时间' }}</span>
+					<span>发布于：{{ article.publishedTime || '未知时间' }}</span>
 				</div>
 				<div class="tags">
-					<span class="tag">软件开发</span>
-					<span class="tag">求职面试</span>
-					<span class="tag">技术交流</span>
+					<div class="tag" v-for="tag in article.tags" :key="tag.id">
+						<span>{{ tag.tagName }}</span>
+					</div>
 				</div>
 			</header>
 
@@ -169,8 +284,11 @@ onMounted(() => {
 
 			<!-- 底部互动栏 -->
 			<div class="card-actions">
-				<div class="action-item" @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
-					<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
+					@click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
+					<svg class="icon" viewBox="0 0 24 24"
+						:fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
+						:stroke="userStore.isArticleLiked(article.id) ? 'none' : 'currentColor'" stroke-width="2">
 						<path
 							d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
 						</path>
@@ -179,11 +297,12 @@ onMounted(() => {
 				</div>
 				<div class="action-item">
 					<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-						<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+						<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 1 1 2 2z"></path>
 					</svg>
 					<span class="count">{{ article.commentCount || 0 }}</span>
 				</div>
-				<div class="action-item" @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
+				<div :class="['action-item', { collected: userStore.isArticleCollected(articleId) }]"
+					@click.stop="likeOrControllArticle(articleId, COLLECT_TYPE)">
 					<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 						<polygon
 							points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
@@ -207,52 +326,98 @@ onMounted(() => {
 			<!-- 评论列表区域 -->
 			<div class="comment-list">
 				<h3 class="comment-title">全部评论 ({{ commentList.length }})</h3>
-
-				<div v-for="comment in commentList" :key="comment.id" class="comment-item">
-					<!-- 用户头像 -->
-					<img :src="comment.fatherComment.avatar" class="user-avatar" alt="avatar" />
-
-					<!-- 评论内容主体 -->
-					<div class="comment-body">
-						<div class="user-info">
-							<span class="username">{{ comment.fatherComment.username }}</span>
-							<span class="time">{{ comment.fatherComment.publishTime }}</span>
+				<div v-for="comment in commentList" :key="comment.fatherComment.id" class="comment-item">
+					<!-- 1. 父评论容器 -->
+					<div class="father-comment-wrapper">
+						<!-- 用户头像 -->
+						<img :src="comment.fatherComment.avatar" class="user-avatar" alt="avatar" />
+						<!-- 评论内容主体 -->
+						<div class="comment-body">
+							<div class="user-info">
+								<span class="username">{{ comment.fatherComment.nickname }}</span>
+								<span class="time">{{ comment.fatherComment.publishTime }}</span>
+							</div>
+							<div class="comment-text">
+								{{ comment.fatherComment.commentContent }}
+							</div>
+							<!-- 按钮组 -->
+							<div class="comment-actions">
+								<span class="reply-trigger" @click="toggleReplyBox(comment.fatherComment.id)">回复</span>
+								<div v-if="comment.childComments && comment.childComments.length > 0"
+									class="reply-trigger" @click="unfoldChildComments(comment.fatherComment.id)">
+									展示{{ comment.childComments.length }}条回复
+								</div>
+							</div>
 						</div>
-						<div class="comment-text">
-							{{ comment.fatherComment.commentContent }}
+					</div>
+
+					<!-- 父评论回复输入框 -->
+					<div v-if="activeReplyId === comment.fatherComment.id" class="reply-editor father-reply-box">
+						<!-- 左侧：当前用户头像 -->
+						<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
+						<!-- 右侧：输入框及按钮 -->
+						<div class="reply-form">
+							<textarea v-model="replyContent" class="reply-input"
+								:placeholder="comment.fatherComment.nickname ? '回复@' + comment.fatherComment.nickname : '输入你的回复...'"
+								rows="2"></textarea>
+							<div class="reply-button-group">
+								<button class="btn-cancel" @click="cancelReply">取消</button>
+								<button class="btn-submit" :disabled="!replyContent.trim()"
+									@click="submitReply(comment.fatherComment.id, comment.fatherComment.id, comment.fatherComment.userId)">
+									发布
+								</button>
+							</div>
 						</div>
+					</div>
 
-						<!-- 回复按钮 -->
-						<div class="comment-actions">
-							<span class="reply-trigger" @click="toggleReplyBox(comment.id)">回复</span>
-						</div>
+					<!-- 子评论区域 (包含子评论列表和子评论回复框) -->
+					<div v-if="comment.childCommentsVisible && comment.childComments && comment.childComments.length > 0"
+						class="child-comments-container">
+						<div v-for="child in comment.childComments" :key="child.id" class="child-comment-item">
+							<!-- 子评论头像 -->
+							<img :src="child.avatar" class="user-avatar small" alt="child-avatar" />
+							<!-- 子评论主体 -->
+							<div class="comment-body">
+								<div class="user-info">
+									<span class="username">{{ child.nickname }}</span>
+									<span class="time">{{ child.publishTime }}</span>
+								</div>
+								<div class="comment-text">{{ '@' + child.replyUserNickname + ': ' + child.commentContent
+								}}</div>
+								<!-- 子评论操作栏 -->
+								<div class="comment-actions">
+									<span class="reply-trigger" @click="toggleReplyBox(child.id)">回复</span>
+								</div>
+							</div>
 
-						<!-- 回复输入框 (仅当 activeReplyId 匹配时显示) -->
-						<div v-if="activeReplyId === comment.id" class="reply-editor">
-							<!-- 左侧：当前用户头像 -->
-							<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
-
-							<!-- 右侧：输入框及按钮 -->
-							<div class="reply-form">
-								<textarea v-model="replyContent" class="reply-input" placeholder="输入你的回复..." rows="2"></textarea>
-								<div class="reply-button-group">
-									<button class="btn-cancel" @click="cancelReply">取消</button>
-									<button class="btn-submit" :disabled="!replyContent.trim()" @click="submitReply(comment.id)">
-										发布
-									</button>
+							<!-- 子评论回复输入框 -->
+							<div v-if="activeReplyId === child.id" class="reply-editor child-reply-box">
+								<!-- 左侧：当前用户头像 -->
+								<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
+								<!-- 右侧：输入框及按钮 -->
+								<div class="reply-form">
+									<textarea v-model="replyContent" class="reply-input"
+										:placeholder="child.replyUserNickname ? '回复@' + child.replyUserNickname : '输入你的回复...'"
+										rows="2"></textarea>
+									<div class="reply-button-group">
+										<button class="btn-cancel" @click="cancelReply">取消</button>
+										<button class="btn-submit" :disabled="!replyContent.trim()"
+											@click="submitReply(comment.fatherComment.id, child.id, child.userId)">
+											发布
+										</button>
+									</div>
 								</div>
 							</div>
 						</div>
 					</div>
 				</div>
 			</div>
-
 		</article>
 	</div>
 </template>
 
 <style scoped>
-/* ... 之前的样式保持不变 ... */
+/* ... 之前的通用样式保持不变 ... */
 .page-container {
 	min-height: 100vh;
 	background-color: #f5f7fa;
@@ -265,6 +430,14 @@ onMounted(() => {
 	width: 100%;
 	max-width: 550px;
 	padding: 0 10px;
+	position: relative;
+}
+
+/* header 样式，标题居中，返回按钮放在标题上方 */
+.article-header {
+	position: relative;
+	padding-left: 0;
+	text-align: left;
 }
 
 .title {
@@ -272,7 +445,41 @@ onMounted(() => {
 	font-weight: 700;
 	color: #1f2329;
 	line-height: 1.4;
-	margin-bottom: 8px;
+	margin: 0 0 8px;
+	display: block;
+	text-align: left;
+}
+
+/* meta-info 与 tags 左对齐 */
+.article-header .meta-info,
+.article-header .tags {
+	text-align: left;
+}
+
+/* 返回按钮样式（居中且位于标题正上方） */
+.back-button {
+	position: static;
+	display: inline-flex;
+	margin: 0 0 8px 0;
+	/* 跟随标题左对齐 */
+	width: 36px;
+	height: 36px;
+	padding: 6px;
+	border-radius: 6px;
+	background: transparent;
+	border: none;
+	color: #409eff;
+	cursor: pointer;
+	align-items: center;
+	justify-content: center;
+}
+
+.back-button:hover {
+	background: rgba(64, 158, 255, 0.06);
+}
+
+.back-button svg {
+	stroke: currentColor;
 }
 
 .meta-info {
@@ -285,6 +492,7 @@ onMounted(() => {
 	display: flex;
 	gap: 6px;
 	margin-bottom: 24px;
+	flex-wrap: wrap;
 }
 
 .tag {
@@ -294,14 +502,64 @@ onMounted(() => {
 	border-radius: 4px;
 	font-size: 11px;
 	font-weight: 500;
+
+	/* 新增以下3行实现居中 */
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 20px;
 }
 
 .article-content {
 	font-size: 15px;
 	color: #333;
-	line-height: 1.7;
+	/* 行高收紧，避免过宽的段落间距 */
+	line-height: 0.5;
 	margin-bottom: 20px;
 }
+
+/* 收紧段落、列表与标题的间距，提升阅读密度 */
+.article-content p {
+	margin: 0 0 8px;
+	line-height: 1.3;
+}
+
+.article-content ul,
+.article-content ol {
+	margin: 0 0 8px 1.2em;
+	padding-left: 0;
+}
+
+.article-content li {
+	margin-bottom: 6px;
+}
+
+.article-content h1,
+.article-content h2,
+.article-content h3,
+.article-content h4,
+.article-content h5,
+.article-content h6 {
+	margin: 12px 0;
+	line-height: 0.9;
+}
+
+/* 文章内容中的图片自适应容器宽度，避免展示页图片过大 */
+.article-content img,
+.article-content img[width],
+.article-content img[height],
+.article-content img[style] {
+	/* 强制响应式，覆盖可能的内联宽高 */
+	max-width: 100% !important;
+	width: auto !important;
+	height: auto !important;
+	display: block !important;
+	object-fit: contain !important;
+	border-radius: 4px;
+}
+
+/* 如果希望图片尽量填满容器（可选），取消注释下面规则 */
+/* .article-content img { width: 100% !important; } */
 
 .card-actions {
 	margin-top: 10px;
@@ -323,13 +581,53 @@ onMounted(() => {
 }
 
 .icon {
-	width: 16px;
-	height: 16px;
+	width: 18px;
+	height: 18px;
 	stroke: currentColor;
+	display: inline-block;
+	vertical-align: middle;
+	line-height: 0;
+	flex: 0 0 18px;
 }
 
 .action-item:hover {
 	color: #409eff;
+}
+
+/* 已点赞样式 */
+.action-item.liked {
+	color: #ff4d4f;
+}
+
+/* 已点赞图标：实心红色并保留描边，避免视觉偏差 */
+.action-item.liked .icon,
+.action-item.liked .icon * {
+	fill: #ff4d4f !important;
+	stroke: #ff4d4f !important;
+	stroke-width: 2px !important;
+}
+
+/* 已收藏样式 */
+.action-item.collected {
+	color: #f59e0b;
+}
+
+/* 已收藏图标：使用实心黄色填充并移除描边 */
+.action-item.collected .icon,
+.action-item.collected .icon * {
+	fill: #f59e0b !important;
+	/* 保留描边但与填充同色，设置固定描边宽度，防止视觉上图标变小 */
+	stroke: #f59e0b !important;
+	stroke-width: 2px !important;
+	transform: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+/* 防止收藏态改变图标的布局（例如描边变更导致的视觉偏移） */
+.action-item .icon,
+.action-item .icon * {
+	transition: fill 0.12s ease;
 }
 
 /* --- 评论输入框样式 --- */
@@ -368,6 +666,10 @@ onMounted(() => {
 	min-height: 100px;
 }
 
+.comment-input:focus {
+	border-color: #409eff;
+}
+
 .submit-btn {
 	position: static;
 	align-self: flex-end;
@@ -396,19 +698,62 @@ onMounted(() => {
 	margin-top: 30px;
 }
 
+/* --- 核心修改：垂直流布局 --- */
+/* 1. 父评论项：改为垂直排列 */
+
+
+
 .comment-item {
 	display: flex;
+	flex-direction: column;
 	gap: 12px;
 	padding: 16px 0;
 	border-bottom: 1px solid #f0f0f0;
 }
 
+/* 1.1 父评论内部：头像与内容水平排列 */
+.father-comment-wrapper {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+/* 2. 子评论容器：包含所有子评论 */
+.child-comments-container {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-left: 52px;
+	/* 与父评论头像对齐，留出缩进 */
+	padding-top: 12px;
+	border-top: 1px solid #eee;
+	width: calc(100% - 52px);
+	/* 保证回复框不会超出 */
+}
+
+/* 2.1 子评论项：头像与内容水平排列 */
+.child-comment-item {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 8px 0;
+	/* 允许内部元素换行，这样回复框（.reply-editor）可以单独占一行显示在子评论下方 */
+	flex-wrap: wrap;
+}
+
+/* --- 通用样式 --- */
+/* 通用头像样式 */
 .user-avatar {
 	width: 40px;
 	height: 40px;
 	border-radius: 50%;
 	object-fit: cover;
 	background-color: #f0f0f0;
+}
+
+.user-avatar.small {
+	width: 40px;
+	height: 40px;
 }
 
 .comment-body {
@@ -440,14 +785,15 @@ onMounted(() => {
 	word-break: break-all;
 }
 
-/* --- 新增：回复功能样式 --- */
 .comment-actions {
 	margin-top: 8px;
+	display: flex;
+	gap: 16px;
+	font-size: 12px;
+	color: #999;
 }
 
 .reply-trigger {
-	font-size: 12px;
-	color: #999;
 	cursor: pointer;
 }
 
@@ -455,15 +801,39 @@ onMounted(() => {
 	color: #409eff;
 }
 
-/* 回复编辑器容器 */
+/* --- 回复框样式 --- */
 .reply-editor {
 	display: flex;
 	gap: 12px;
+	width: 100%;
+	box-sizing: border-box;
+	padding-left: 0;
+	/* 默认不内缩，让各类型回复框各自控制缩进 */
+	/* 强制在父容器的 flex 行内占据整行，从而换行显示在子评论下方 */
+	flex: 0 0 100%;
+	align-items: flex-start;
+}
+
+/* 父评论回复框的特殊样式（可选） */
+.father-reply-box {
 	margin-top: 12px;
 	padding-top: 12px;
+	border-top: 1px dashed #ddd;
+	/* 对父评论回复框，向右缩进，使回复区对齐父评论内容 */
+	padding-left: 52px;
+}
+
+/* 子评论回复框的特殊样式（可选） */
+.child-reply-box {
+	margin-top: 8px;
+	padding-top: 8px;
 	border-top: 1px dashed #eee;
-	/* 视觉分隔 */
-	animation: fadeIn 0.2s ease;
+	/* 轻微向右缩进并保留展开感的线条，但去掉白色背景 */
+	padding-left: 28px;
+	background-color: transparent;
+	border-left: 3px solid rgba(64, 158, 255, 0.06);
+	border-radius: 6px;
+	padding-right: 12px;
 }
 
 .reply-form {
@@ -494,7 +864,6 @@ onMounted(() => {
 .reply-button-group {
 	display: flex;
 	justify-content: flex-end;
-	/* 靠右对齐 */
 	gap: 10px;
 	margin-top: 8px;
 }

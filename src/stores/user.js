@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import avatarImg from '@/assets/default-avatar.jpg'
 import { refreshAccessTokenApi } from '@/api/login'
+import { getUserLikeListApi, getUserCollectListApi } from '@/api/blog'
 
 export const useUserStore = defineStore('user', {
   // 全局状态
@@ -9,6 +10,8 @@ export const useUserStore = defineStore('user', {
     avatar: avatarImg,
     role: '',
     accessToken: '',
+    likeList: [], // 用户点赞的博客列表
+    collectList: [], // 用户收藏的博客列表
   }),
 
   // 可以修改状态的方法
@@ -60,6 +63,45 @@ export const useUserStore = defineStore('user', {
         this.accessToken = user.accessToken
       } else {
         this.logout()
+      }
+    },
+
+    // 判断用户是否点赞了某篇博客
+    isArticleLiked(articleId) {
+      return this.likeList.some((id) => id === articleId)
+    },
+
+    // 判断用户是否收藏了某篇博客
+    isArticleCollected(articleId) {
+      console.log('当前收藏列表:', this.collectList)
+      console.log('检查文章ID:', articleId)
+      console.log(
+        '是否收藏:',
+        this.collectList.some((id) => id === articleId),
+      )
+      return this.collectList.some((id) => id === articleId)
+    },
+
+    // 更新点赞列表
+    async updateLikeList() {
+      try {
+        const result = await getUserLikeListApi()
+        this.likeList = result.data || []
+      } catch (error) {
+        console.error('获取用户点赞列表失败:', error)
+        this.likeList = []
+      }
+    },
+
+    // 更新收藏列表
+    async updateCollectList() {
+      try {
+        const result = await getUserCollectListApi()
+        this.collectList = result.data || []
+        console.log('更新收藏列表:', this.collectList)
+      } catch (error) {
+        console.error('获取用户收藏列表失败:', error)
+        this.collectList = []
       }
     },
   },

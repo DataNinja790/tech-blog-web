@@ -117,6 +117,10 @@ const likeOrControllArticle = async (articleId, actionType) => {
     successMessage("操作成功")
     // 刷新文章列表
     await getArticlePageList()
+    // 获取用户点赞列表
+    await userStore.updateLikeList()
+    // 获取用户收藏列表
+    await userStore.updateCollectList()
   }
 }
 
@@ -124,6 +128,10 @@ const likeOrControllArticle = async (articleId, actionType) => {
 getArticlePageList()
 // 获取所有标签
 listAllTags()
+// 获取用户点赞列表
+userStore.updateLikeList()
+// 获取用户收藏列表
+userStore.updateCollectList()
 // 加载搜索字条建议
 restaurants.value = loadAll()
 </script>
@@ -174,7 +182,8 @@ restaurants.value = loadAll()
           <!-- 底部互动栏 -->
           <div class="card-actions">
             <!-- 点赞按钮 -->
-            <div class="action-item" @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
+            <div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
+              @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path
                   d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -190,7 +199,8 @@ restaurants.value = loadAll()
               <span>{{ article.commentCount }}</span>
             </div>
             <!-- 收藏按钮 -->
-            <div class="action-item" @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
+            <div :class="['action-item', { collected: userStore.isArticleCollected(article.id) }]"
+              @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon
                   points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
@@ -208,7 +218,17 @@ restaurants.value = loadAll()
       <div v-if="articleList?.length === 0" class="empty-state">暂无文章</div>
     </div>
   </div>
-  <el-backtop :right="100" :bottom="100" />
+  <el-backtop :right="40" :bottom="40">
+    <template #default>
+      <div class="backtop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 16V8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M6 12l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            fill="none" />
+        </svg>
+      </div>
+    </template>
+  </el-backtop>
 </template>
 
 <style scoped>
@@ -216,6 +236,7 @@ restaurants.value = loadAll()
 .left-column {
   width: 260px;
   flex-shrink: 0;
+  align-self: flex-start;
   padding: 30px;
   background-color: #ffffff;
   border-radius: 16px;
@@ -332,6 +353,7 @@ restaurants.value = loadAll()
 .main-content {
   display: flex;
   flex: 1;
+  align-items: flex-start;
   padding: 30px 0;
   position: relative;
   max-width: 1200px;
@@ -437,9 +459,53 @@ restaurants.value = loadAll()
   color: #3b82f6;
 }
 
+/* 已点赞样式 */
+.action-item.liked {
+  color: #ff4d4f;
+}
+
+/* 已点赞图标：实心红色并保留描边，避免视觉偏差 */
+.action-item.liked .icon,
+.action-item.liked .icon * {
+  fill: #ff4d4f !important;
+  stroke: #ff4d4f !important;
+  stroke-width: 2px !important;
+}
+
+/* 已收藏样式 */
+.action-item.collected {
+  color: #f59e0b;
+}
+
+/* 已收藏样式：保留描边与填充同色，防止视觉上变小 */
+.action-item.collected {
+  color: #f59e0b;
+}
+
 .icon {
   width: 14px;
   height: 14px;
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+  flex: 0 0 14px;
+}
+
+/* 已收藏图标：保留描边并与填充同色，固定描边宽度，避免收藏后图标视觉上缩小 */
+.action-item.collected .icon,
+.action-item.collected .icon * {
+  fill: #f59e0b !important;
+  stroke: #f59e0b !important;
+  stroke-width: 2px !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 小幅过渡只影响颜色，不影响布局 */
+.action-item .icon,
+.action-item .icon * {
+  transition: fill 0.12s ease;
 }
 
 .card-image-wrapper {
@@ -517,5 +583,42 @@ restaurants.value = loadAll()
 .enlarged-edit-button:hover {
   transform: translateY(-15px) scale(1.05);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+/* 调整 el-backtop 的默认白色背景，避免与页面底部其他固定按钮叠加出现多余白色块 */
+:deep(.el-backtop) {
+  right: 40px !important;
+  bottom: 40px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  z-index: 1200 !important;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+:deep(.el-backtop .el-backtop__icon) {
+  background: #ffffff !important;
+  color: #3b82f6 !important;
+  border-radius: 50% !important;
+  width: 44px !important;
+  height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+:deep(.el-backtop:hover .el-backtop__icon) {
+  transform: translateY(-6px) scale(1.03) !important;
+  box-shadow: 0 12px 28px rgba(16, 24, 40, 0.12) !important;
+}
+
+/* 自定义回到顶部图标 SVG 尺寸与颜色继承 */
+:deep(.el-backtop .backtop-icon svg) {
+  width: 20px;
+  height: 20px;
+  display: block;
+  stroke: currentColor;
+  fill: none;
 }
 </style>

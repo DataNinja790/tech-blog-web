@@ -4,6 +4,7 @@ import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
+import qs from 'qs' // 需要安装 qs 库: npm install qs
 
 // 是否刷新中
 let isRefreshing = false
@@ -42,6 +43,10 @@ const request = axios.create({
   validateStatus: (status) => status >= 200 && status < 400,
 })
 request.defaults.withCredentials = true
+// 配置 Axios 使用 qs 库进行参数序列化，并关闭数组的 [] 格式
+request.defaults.paramsSerializer = (params) => {
+  return qs.stringify(params, { arrayFormat: 'repeat' })
+}
 
 // 请求拦截器，添加accessToken
 request.interceptors.request.use((config) => {
