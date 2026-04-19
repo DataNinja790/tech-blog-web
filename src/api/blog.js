@@ -60,6 +60,8 @@ export const getUserLikeListApi = async () =>
     params: {
       actionType: LIKE_TYPE,
     },
+    // 本次请求是刷新请求，刷新失败后不重试也不提示
+    refresh: true,
   })
 
 // 获取用户收藏的博客列表
@@ -68,4 +70,6 @@ export const getUserCollectListApi = async () =>
     params: {
       actionType: COLLECT_TYPE,
     },
+    // 本次请求是刷新请求，刷新失败后不重试也不提示
+    refresh: true,
   })

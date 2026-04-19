@@ -7,7 +7,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const userStore = useUserStore()
 
-// 1. 定义所有菜单数据
+// 定义所有菜单数据
 const allMenus = [
   { title: '首页', index: '/' },
   { title: '博客', index: '/blog' },
@@ -15,7 +15,7 @@ const allMenus = [
   { title: '草稿箱', index: '/blog/drafts' },
 ]
 
-// 2. 过滤可见菜单（处理登录权限等）
+// 过滤可见菜单（处理登录权限等）
 const visibleMenus = computed(() => {
   return allMenus.filter(menu => {
     if (menu.index === '/blog/drafts') {
@@ -25,11 +25,16 @@ const visibleMenus = computed(() => {
   })
 })
 
-// 3. 核心逻辑：前3个直接显示
+// 前3个直接显示
 const mainMenus = computed(() => visibleMenus.value.slice(0, 3))
 
-// 4. 核心逻辑：第4个及以后放入“更多”
+// 第4个及以后放入“更多”
 const moreMenus = computed(() => visibleMenus.value.slice(3))
+
+// 退出登录方法
+const logout = () => {
+  userStore.logout()
+}
 </script>
 
 <template>
@@ -44,12 +49,12 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
           <el-menu class="custom-menu" mode="horizontal" router :default-active="$route.path" :ellipsis="false"
             background-color="transparent">
 
-            <!-- 【渲染前3个菜单】 -->
+            <!-- 渲染前3个菜单 -->
             <el-menu-item v-for="item in mainMenus" :key="item.index" :index="item.index">
               {{ item.title }}
             </el-menu-item>
 
-            <!-- 【如果有剩余菜单，显示“更多”】 -->
+            <!-- 如果有剩余菜单，显示“更多” -->
             <el-dropdown v-if="moreMenus.length > 0" trigger="hover" placement="bottom-end">
               <div class="more-trigger">
                 <span>...</span>
@@ -57,7 +62,7 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
               <template #dropdown>
                 <el-dropdown-menu class="custom-dropdown-menu">
                   <el-dropdown-item v-for="item in moreMenus" :key="item.index" :index="item.index"
-                    @click="router.push(item.index)">
+                    :class="{ 'is-active': $route.path === item.index }" @click="router.push(item.index)">
                     {{ item.title }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -72,8 +77,26 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
             <span @click="openLoginDialog" class="login-link">登录</span>
           </template>
           <template v-else>
-            <span class="user-name">{{ userStore.nickname }}</span>
-            <img class="user-avatar" @click="router.push('/profile')" :src="userStore.avatar" alt="头像" />
+            <!-- 头像下拉框 -->
+            <el-dropdown trigger="hover" placement="bottom-end">
+              <div class="user-trigger">
+                <span class="user-name">{{ userStore.nickname }}</span>
+                <img class="user-avatar" :src="userStore.avatar" alt="头像" />
+              </div>
+
+              <template #dropdown>
+                <el-dropdown-menu class="custom-dropdown-menu">
+                  <el-dropdown-item :class="{ 'is-active': $route.path === '/profile' }"
+                    @click="router.push('/profile')">
+                    <i class="el-icon-user"></i> 个人中心
+                  </el-dropdown-item>
+                  <el-dropdown-item divided @click="logout" class="logout-item"
+                    :class="{ 'is-active': $route.path === '/logout' }">
+                    <i class="el-icon-switch-button"></i> 退出登录
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </div>
       </el-header>
@@ -104,6 +127,13 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
 }
 
+.el-main {
+  background-color: #f5f7fa;
+  /* 确保与 el-header 相同 */
+  padding: 20px;
+  /* 适当增加内边距 */
+}
+
 /* --- 左侧 Logo --- */
 .logo {
   justify-self: start;
@@ -125,24 +155,19 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
 }
 
 /* --- 核心样式修复：去除默认长下划线 --- */
-
-/* 1. 强制移除 Element Plus 默认的底部边框 (长下划线) */
 :deep(.el-menu-item.is-active) {
   border-bottom: none !important;
 }
 
-/* 2. 强制移除悬停和激活时的背景色 */
 :deep(.el-menu-item.is-active),
 :deep(.el-menu-item:hover) {
   background-color: transparent !important;
 }
 
-/* 3. 激活状态文字变蓝 */
 :deep(.el-menu-item.is-active) {
   color: #409eff !important;
 }
 
-/* 4. 自定义居中短下划线 (通过伪元素实现) */
 :deep(.el-menu-item)::after {
   content: '';
   position: absolute;
@@ -156,7 +181,6 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   border-radius: 2px;
 }
 
-/* 5. 激活或悬停时，自定义短下划线展开 */
 :deep(.el-menu-item.is-active)::after,
 :deep(.el-menu-item:hover)::after {
   width: 30px;
@@ -191,6 +215,14 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   transition: width 0.3s;
 }
 
+/* --- 用户触发器样式 --- */
+.user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
 /* --- 下拉菜单样式 --- */
 :deep(.custom-dropdown-menu) {
   padding: 10px 0;
@@ -206,15 +238,25 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   line-height: 40px;
   padding: 0 20px;
   position: relative;
+  background-color: transparent !important;
+  color: #333 !important;
 }
 
-/* 下拉菜单项悬停：去背景 + 蓝色文字 + 短下划线 */
+/* 悬停状态：无背景色，文字变蓝 */
 :deep(.custom-dropdown-menu .el-dropdown-menu__item:hover) {
   background-color: transparent !important;
   color: #409eff !important;
 }
 
-:deep(.custom-dropdown-menu .el-dropdown-menu__item:hover)::after {
+/* 激活状态：无背景色，文字变蓝 */
+:deep(.custom-dropdown-menu .el-dropdown-menu__item.is-active) {
+  background-color: transparent !important;
+  color: #409eff !important;
+}
+
+/* 悬停和激活状态的下划线效果 */
+:deep(.custom-dropdown-menu .el-dropdown-menu__item:hover)::after,
+:deep(.custom-dropdown-menu .el-dropdown-menu__item.is-active)::after {
   content: '';
   position: absolute;
   bottom: 5px;
@@ -246,7 +288,9 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   border-radius: 50%;
   object-fit: cover;
   cursor: pointer;
-  border: 1px solid #eee;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   transition: transform 0.2s;
 }
 
@@ -259,13 +303,30 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
   color: #333;
   font-weight: 500;
 }
-</style>
 
-<!-- 全局背景修复：确保页面根元素使用一致的灰色背景，移除任何意外的白色空白区域 -->
-<style>
-html,
-body,
-#app {
-  background-color: #f5f7fa !important;
+/* 下拉菜单项悬停效果 */
+:deep(.custom-dropdown-menu .el-dropdown-menu__item i) {
+  margin-right: 8px;
+  color: #909399;
+}
+
+/* 退出登录项特殊样式 */
+.logout-item {
+  color: #f56c6c !important;
+}
+
+.logout-item:hover {
+  color: #f56c6c !important;
+  background-color: #fdf6ec !important;
+}
+
+:deep(.logout-item i) {
+  color: #f56c6c !important;
+}
+
+/* 全局移除所有元素的默认聚焦轮廓 */
+*:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 </style>

@@ -20,12 +20,9 @@ const handleClose = () => {
 const toGiteeLogin = async () => {
   try {
     const result = await toGiteeLoginApi();
-    console.log('Gitee 登录接口返回:', result.data);
     window.location.href = result.data; // 跳转到 Gitee 授权页面
     // 这里可以添加一些提示，比如“正在跳转到 Gitee 授权页面...”
-    console.log('正在跳转到 Gitee 授权页面...');
   } catch (error) {
-    console.error('跳转到 Gitee 登录失败:', error);
     // 可以添加错误提示给用户
   }
 };
@@ -61,91 +58,122 @@ const toGiteeLogin = async () => {
 
       </div>
     </div>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary">登录</el-button>
-      </div>
-    </template>
   </el-dialog>
 </template>
 
 <style scoped>
-.login-content {
+<style scoped>.login-content {
   text-align: center;
-  padding: 20px 0;
+  padding: 20px 0 10px;
 }
 
 .login-tip {
   color: #666;
   font-size: 14px;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
+  line-height: 1.6;
 }
 
 .login-icons {
   display: flex;
   justify-content: center;
-  gap: 40px;
-  /* 增加图标间距 */
+  gap: 24px;
+  /* 优化图标间距 */
   margin-top: 10px;
+  flex-wrap: wrap;
+  /* 小屏幕自动换行 */
 }
 
 /* 通用 SVG 样式 */
 .svg-icon {
-  width: 48px;
-  /* 统一设置大小 */
-  height: 48px;
+  width: 56px;
+  /* 增大图标尺寸 */
+  height: 56px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  border-radius: 12px;
-  /* 圆角效果 */
-  padding: 8px;
+  transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+  /* 更平滑的过渡效果 */
+  border-radius: 16px;
+  /* 增大圆角 */
+  padding: 12px;
+  /* 增加内边距 */
   box-sizing: border-box;
+  filter: grayscale(0);
+  /* 确保颜色正常显示 */
+  transform: scale(1);
+  /* 初始缩放 */
 }
 
-/* 悬停效果：放大 + 阴影 */
+/* 悬停效果优化 */
 .svg-icon:hover {
-  transform: scale(1.1) translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  transform: scale(1.12) translateY(-3px);
+  /* 更自然的悬停效果 */
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  /* 增强阴影效果 */
+  filter: brightness(1.05);
+  /* 轻微提亮 */
 }
 
-/* 品牌颜色定义 */
+/* 品牌颜色优化 */
 .qq {
   fill: #12B7F5;
-  /* QQ 蓝 */
   background: #E6F7FF;
-  /* 浅蓝背景 */
 }
 
 .qq:hover {
   fill: #0A9CDB;
-  background: #BAE7FF;
+  background: linear-gradient(135deg, #BAE7FF 0%, #E6F7FF 100%);
+  /* 渐变背景 */
 }
 
 .gitee {
   fill: #C71D23;
-  /* Gitee 红 */
   background: #FFF1F0;
-  /* 浅红背景 */
-  transform: translateZ(0);
-  /* 关键修复 */
 }
 
 .gitee:hover {
   fill: #A7191F;
-  background: #FFCCC7;
+  background: linear-gradient(135deg, #FFCCC7 0%, #FFF1F0 100%);
 }
 
 .github {
   fill: #24292E;
-  /* GitHub 灰黑 */
   background: #F6F8FA;
-  /* 浅灰背景 */
 }
 
 .github:hover {
   fill: #1A1E23;
-  background: #EAECEF;
+  background: linear-gradient(135deg, #EAECEF 0%, #F6F8FA 100%);
+}
+
+/* 添加加载动画效果 */
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+.svg-icon:hover {
+  animation: float 1.5s ease-in-out infinite;
+  /* 悬停时添加浮动动画 */
+}
+
+/* 响应式调整 */
+@media (max-width: 480px) {
+  .login-icons {
+    gap: 16px;
+    /* 小屏幕减少间距 */
+  }
+
+  .svg-icon {
+    width: 48px;
+    height: 48px;
+    padding: 10px;
+  }
 }
 </style>

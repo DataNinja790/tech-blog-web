@@ -50,13 +50,11 @@ const myQuillEditor = ref(null)
 
 // 保存博客
 const saveArticle = async () => {
-  console.log("开始保存文章")
   if (articleForm.content === '') {
     errorMessage("文章内容不能为空")
     return
   }
   const result = await saveArticleApi(articleForm)
-  console.log("保存文章resule：", result)
   if (result.code === 200) {
     sessionStorage.setItem(ARTICLE_ID, JSON.stringify(result.data))
     articleForm.id = result.data
@@ -84,9 +82,7 @@ const publishArticle = async () => {
     return
   }
   const result = await publishArticleApi(articleForm)
-  console.log("发布文章result：", result)
   if (result.code === 200) {
-    console.log("发布成功")
     successMessage("发布成功")
     router.push({ name: 'blog' })
   } else if (result.msg) {
@@ -232,7 +228,6 @@ onBeforeRouteLeave((to, form, next) => {
 })
 
 // 如果有文章id，说明是编辑文章，获取文章内容并显示在编辑器上
-console.log("当前文章id：", articleForm.id)
 if (articleForm.id) {
   getArticle()
 }

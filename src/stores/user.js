@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import avatarImg from '@/assets/default-avatar.jpg'
-import { refreshAccessTokenApi } from '@/api/login'
+import { refreshAccessTokenApi, logoutApi } from '@/api/login'
 import { getUserLikeListApi, getUserCollectListApi } from '@/api/blog'
+import { th } from 'element-plus/es/locales.mjs'
 
 export const useUserStore = defineStore('user', {
   // 全局状态
@@ -45,11 +46,14 @@ export const useUserStore = defineStore('user', {
     },
 
     // 退出登录
-    logout() {
+    async logout() {
       this.nickname = ''
       this.avatar = avatarImg
       this.role = ''
       this.accessToken = ''
+      this.likeList = []
+      this.collectList = []
+      await logoutApi()
     },
 
     // 刷新用户信息
@@ -61,6 +65,8 @@ export const useUserStore = defineStore('user', {
         this.avatar = user.avatar
         this.role = user.role
         this.accessToken = user.accessToken
+        this.updateLikeList()
+        this.updateCollectList()
       } else {
         this.logout()
       }
@@ -68,17 +74,18 @@ export const useUserStore = defineStore('user', {
 
     // 判断用户是否点赞了某篇博客
     isArticleLiked(articleId) {
+      if (!this.isLogin()) {
+        return false
+      }
       return this.likeList.some((id) => id === articleId)
     },
 
     // 判断用户是否收藏了某篇博客
     isArticleCollected(articleId) {
-      console.log('当前收藏列表:', this.collectList)
-      console.log('检查文章ID:', articleId)
-      console.log(
-        '是否收藏:',
-        this.collectList.some((id) => id === articleId),
-      )
+      if (!this.isLogin()) {
+        console.log('用户未登录，无法判断收藏状态')
+        return false
+      }
       return this.collectList.some((id) => id === articleId)
     },
 

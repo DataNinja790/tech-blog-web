@@ -78,7 +78,6 @@ const getFatherComments = async () => {
 			}
 		}
 	}
-	console.log("父评论列表：", commentList.value)
 }
 
 // 获取所有子评论

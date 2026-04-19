@@ -61,16 +61,15 @@ request.interceptors.request.use((config) => {
 // 响应拦截器
 request.interceptors.response.use(
   (response) => {
-    console.log('✓ 成功响应，返回:', response.data)
     return response.data
   },
   async (error) => {
     const userStore = useUserStore()
-    console.log('✗ 错误响应，状态码:', error.response?.status)
 
     // 不需要打印提示信息的情况
     const currentUrl = window.location.href
     if (
+      error.config.refresh ||
       currentUrl === 'http://localhost:5173/404' ||
       sessionStorage.getItem(IS_LOGIN_SESSION_KEY) != null
     ) {
@@ -82,7 +81,6 @@ request.interceptors.response.use(
       // 未登录或登录失效，需要刷新token并重发请求
       if (error.response.status === 401) {
         try {
-          console.log('检测到401，需要刷新token：', isRefreshing)
           if (!userStore.isLogin()) {
             errorMessage(LOGIN_REQUIRED)
             // 弹登录窗口
@@ -90,15 +88,25 @@ request.interceptors.response.use(
             return Promise.reject(error)
           } else if (!isRefreshing) {
             isRefreshing = true
-            // 刷新token
-            await userStore.refreshUserInfo()
-            console.log('token刷新成功')
+            try {
+              // 刷新token
+              await userStore.refreshUserInfo()
+            } catch (refreshError) {
+              // 刷新失败，可能是refreshToken过期了
+              if (!userStore.isLogin()) {
+                // 刷新失败，清除登录状态
+                userStore.logout()
+                // 提示用户登录过期
+                errorMessage(LOGIN_EXPIRED)
+                // 弹登录窗口
+                openLoginDialog()
+              }
+              return Promise.reject(error)
+            }
             // 刷新成功，重试队列中的请求
             await retryQueue.retryRequest()
-            console.log('重试队列中的请求成功')
             // 重试当前请求
             const retryResult = await request(error.config)
-            console.log('重试当前请求成功', retryResult)
             // 返回重试结果
             return retryResult
           } else if (error.config.url.includes('/refresh')) {
@@ -108,17 +116,6 @@ request.interceptors.response.use(
             // 已经在刷新token，将当前请求加入重试队列
             return retryQueue.addReyryRequest(error.config)
           }
-        } catch (refreshError) {
-          if (!userStore.isLogin()) {
-            console.error('刷新token失败:', refreshError)
-            // 刷新失败，清除登录状态
-            userStore.logout()
-            // 提示用户登录过期
-            errorMessage(LOGIN_EXPIRED)
-            // 弹登录窗口
-            openLoginDialog()
-          }
-          return Promise.reject(error)
         } finally {
           // 刷新完成，重置状态
           isRefreshing = false
@@ -132,7 +129,6 @@ request.interceptors.response.use(
     }
 
     // 网络错误或其他未知错误
-    console.log('网络错误或未知错误:', error)
     errorMessage(ERROR_SYSTEM)
     return Promise.reject(error)
   },

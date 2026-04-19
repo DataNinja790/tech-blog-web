@@ -13,17 +13,16 @@ const loading = ref(true)
 try {
   const result = await loginGiteeApi(route.query.code)
   if (result.code === 200) {
-    successMessage('登录成功！')
     // 将用户信息存储到 Pinia 中
     userStore.login(result.data)
   }
 }
 catch (error) {
-  console.error('Gitee 登录失败:', error);
 }
 finally {
   loading.value = false
   history.go(-2)
+  successMessage('登录成功！')
 }
 </script>
 

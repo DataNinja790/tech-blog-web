@@ -66,7 +66,6 @@ const onChange = async (index) => {
 // 获取文章列表的方法
 const getArticlePageList = async () => {
   const result = await getArticlePageListApi(query);
-  console.log(result)
   if (result.code === 200) {
     articleList.value = result.data.articleList
     total.value = result.data.total
@@ -182,7 +181,7 @@ restaurants.value = loadAll()
           <!-- 底部互动栏 -->
           <div class="card-actions">
             <!-- 点赞按钮 -->
-            <div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
+            <div :class="{ 'action-item': true, 'liked': userStore.isArticleLiked(article.id) }"
               @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path
@@ -218,13 +217,17 @@ restaurants.value = loadAll()
       <div v-if="articleList?.length === 0" class="empty-state">暂无文章</div>
     </div>
   </div>
-  <el-backtop :right="40" :bottom="40">
+  <el-backtop :right="30" :bottom="30">
     <template #default>
       <div class="backtop-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M12 16V8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M6 12l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            fill="none" />
+        <svg t="1776598461661" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
+          p-id="7385" width="256" height="256">
+          <path
+            d="M576.00000001 512l-128.00000002 0L448 970.68799999A53.312 53.312 0 0 0 501.312 1024l21.376 0A53.312 53.312 0 0 0 576 970.68799999L576.00000001 512z"
+            fill="#333303" p-id="7386"></path>
+          <path
+            d="M781.824 430.72l-220.8-358.08a53.312 53.312 0 0 0-90.432-0.576l-226.752 358.08A53.312 53.312 0 0 0 288.896 512L736.44799999 512a53.312 53.312 0 0 0 45.44000002-81.28z"
+            fill="#333303" p-id="7387"></path>
         </svg>
       </div>
     </template>
@@ -467,9 +470,9 @@ restaurants.value = loadAll()
 /* 已点赞图标：实心红色并保留描边，避免视觉偏差 */
 .action-item.liked .icon,
 .action-item.liked .icon * {
-  fill: #ff4d4f !important;
-  stroke: #ff4d4f !important;
-  stroke-width: 2px !important;
+  fill: #ff4d4f;
+  stroke: #ff4d4f;
+  stroke-width: 2px;
 }
 
 /* 已收藏样式 */
@@ -615,8 +618,8 @@ restaurants.value = loadAll()
 
 /* 自定义回到顶部图标 SVG 尺寸与颜色继承 */
 :deep(.el-backtop .backtop-icon svg) {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
   display: block;
   stroke: currentColor;
   fill: none;
