@@ -1,22 +1,13 @@
 <script setup>
-import { QuillEditor, Quill } from '@vueup/vue-quill';
-import '@vueup/vue-quill/dist/vue-quill.snow.css';
-import { ref, reactive, onMounted, nextTick } from 'vue'
-import { saveArticleApi, uploadApi, getArticleApi, listAllTagsApi, publishArticleApi } from '@/api/blog'
+import { ref, reactive } from 'vue';
+import { MdEditor } from 'md-editor-v3';
+import 'md-editor-v3/lib/style.css';
+import { uploadApi } from '@/api/blog';
+import { useRouter, onBeforeRouteLeave, useRoute } from 'vue-router'
 import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, ARTICLE_ID } from '@/utils/constants'
 import { ElMessageBox } from 'element-plus'
-import { useRouter, onBeforeRouteLeave, useRoute } from 'vue-router'
-import { useUserStore } from '@/stores/user'
-
-// 路由对象
-const router = useRouter()
-
-// 当前路由对象
-const route = useRoute()
-
-// 用户信息
-const userStore = useUserStore()
+import { listAllTagsApi, saveArticleApi, getArticleApi, publishArticleApi } from '@/api/blog'
 
 // 保存博客的对象
 const articleForm = reactive({
@@ -26,8 +17,15 @@ const articleForm = reactive({
   originalId: null,
   tags: []
 })
-
-// 记录用户是否修改但没有保存
+// 路由对象
+const router = useRouter()
+// 当前路由对象
+const route = useRoute()
+// 所有标签
+const tagAllList = ref([])
+// 发布框是否出现
+const publishFormVisible = ref(false)
+// 是否编辑了但没有保存
 let isEdit = false
 
 // 获取当前的博客id
@@ -40,13 +38,28 @@ if (sessionStorage.getItem(ARTICLE_ID)) {
   articleForm.id = sessionStorage.getItem(ARTICLE_ID)
 }
 
-// 所有标签
-const tagAllList = ref([])
+// 上传图片
+const onUploadImg = async (files, callback) => {
+  const res = await Promise.all(
+    files.map(async (file) => {
+      const form = new FormData();
+      form.append('file', file);
+      const result = await uploadApi(form);
+      return result;
+    })
+  );
+  callback(res.map((item) => item.data));
+};
 
-// 发布框是否出现
-const publishFormVisible = ref(false)
+// 保存时触发的方法
+const onSave = async (v, h) => {
+  await saveArticle()
+};
 
-const myQuillEditor = ref(null)
+// 输入时触发的方法
+const onInput = () => {
+  isEdit = true
+};
 
 // 保存博客
 const saveArticle = async () => {
@@ -126,64 +139,6 @@ const listAllTags = async () => {
   }
 }
 
-// 在组件挂载时注册
-onMounted(() => {
-  const Size = Quill.import('formats/size');
-  Size.whitelist = ['12px', '13px', '14px', '15px', '16px'];
-  Quill.register(Size, true);
-})
-
-// 功能数组
-const toolbarOptions = [
-  ['bold', 'italic', 'underline'],
-  ['code-block', 'image'],
-  [{ 'size': ['12px', '13px', '14px', '15px', '16px'] }]
-]
-
-// 上传图片的方法
-const handleImageAdded = async (image, quill, range) => {
-  try {
-    const formData = new FormData()
-    formData.append('file', image)
-    const result = await uploadApi(formData)
-    if (result.code == 200) {
-      quill.insertEmbed(range.index, 'image', result.data)
-      quill.update('user')
-      quill.setSelection(range.index + 1)
-      return result.data;
-    } else {
-      errorMessage(result.msg)
-    }
-  } catch (err) {
-    errorMessage(ERROR_SYSTEM)
-  }
-}
-
-// 原始quill实例上传图片并显示
-onMounted(async () => {
-  await nextTick()
-  const quill = myQuillEditor.value.getQuill()
-  // 处理点击工具栏选择的图片
-  quill.getModule('toolbar').addHandler('image', () => {
-    const range = quill.getSelection()
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = 'image/*'
-    input.onchange = (e) => {
-      const file = e.target.files[0]
-      if (file) {
-        handleImageAdded(file, quill, range)
-      }
-    }
-    input.click()
-  })
-  // 监听文本框的所有变化
-  quill.on('text-change', (delta, oldContents, source) => {
-    if (source !== 'user') return
-    isEdit = true
-  })
-})
-
 // 选择标签时触发的方法（点了哪一个标签就把那个标签的选中状态调反）
 const onChange = (index) => {
   tagAllList.value[index].isChecked = !tagAllList.value[index].isChecked
@@ -234,10 +189,7 @@ if (articleForm.id) {
 </script>
 
 <template>
-  <div class="fullscreen-editor-container">
-    <QuillEditor v-model:content="articleForm.content" contentType="html" :toolbar="toolbarOptions" ref="myQuillEditor"
-      class="fullscreen-editor" />
-  </div>
+  <MdEditor v-model="articleForm.content" @onUploadImg="onUploadImg" @onSave="onSave" @onInput="onInput" />
 
   <!-- 固定定位按钮 -->
   <div class="editor-actions">
@@ -245,7 +197,6 @@ if (articleForm.id) {
       @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">
       发布
     </el-button>
-    <el-button type="warning" @click="saveArticle">保存</el-button>
     <el-button plain @click="quit">退出</el-button>
   </div>
 
@@ -280,157 +231,24 @@ if (articleForm.id) {
   </el-dialog>
 </template>
 
-<style>
-/* 调整编辑器宽度 */
-.fullscreen-editor-container {
-  width: 35vw;
-  max-width: 800px;
-  height: 92vh;
-  margin: 0 auto;
-}
-
-/* 响应式调整 */
-@media (max-width: 768px) {
-  .fullscreen-editor-container {
-    width: 90vw;
-  }
-}
-
-/* 编辑器核心样式 */
-:deep(.ql-editor) {
-  padding-bottom: 150px !important;
-}
-
-/* 按钮固定定位方案 */
+<style scoped>
+/* 新增：固定定位按钮容器 */
 .editor-actions {
   position: fixed;
-  bottom: 30px;
-  right: 30px;
+  bottom: 20px;
+  right: 20px;
   display: flex;
-  gap: 12px;
-  z-index: 200;
+  gap: 10px;
+  z-index: 1000;
+  /* 确保按钮在最上层 */
   background: rgba(255, 255, 255, 0.9);
-  padding: 8px 15px;
+  /* 轻微背景提高可读性 */
+  padding: 8px;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  /* 添加阴影提升层次感 */
 }
 
-/* 工具栏优化 */
-:deep(.ql-toolbar) {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: white;
-  border-bottom: 1px solid #eee !important;
-  padding: 12px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-/* 滚动条美化 */
-:deep(.ql-editor::-webkit-scrollbar) {
-  width: 8px;
-}
-
-:deep(.ql-editor::-webkit-scrollbar-track) {
-  background: #f1f1f1;
-  border-radius: 4px;
-}
-
-:deep(.ql-editor::-webkit-scrollbar-thumb) {
-  background: #c1c1c1;
-  border-radius: 4px;
-}
-
-:deep(.ql-editor::-webkit-scrollbar-thumb:hover) {
-  background: #a8a8a8;
-}
-
-/* 全局样式，不要加 scoped */
-.ql-editor {
-  font-size: 14px !important;
-}
-
-/* 代码块也 14px，统一不打架 */
-.ql-editor pre.ql-syntax {
-  font-size: 14px !important;
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="12px"]::before {
-  content: '12px';
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="13px"]::before {
-  content: '13px';
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="14px"]::before {
-  content: '14px';
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="15px"]::before {
-  content: '15px';
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-label[data-value="16px"]::before {
-  content: '16px';
-}
-
-/* 让 quill 识别自定义字体大小 */
-.ql-snow .ql-picker.ql-size .ql-picker-label::before,
-.ql-snow .ql-picker.ql-size .ql-picker-item::before {
-  content: '14px' !important;
-  /* 默认显示 */
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='12px']::before {
-  content: '12px';
-  font-size: 12px;
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='13px']::before {
-  content: '13px';
-  font-size: 13px;
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='14px']::before {
-  content: '14px';
-  font-size: 14px;
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='15px']::before {
-  content: '15px';
-  font-size: 15px;
-}
-
-.ql-snow .ql-picker.ql-size .ql-picker-item[data-value='16px']::before {
-  content: '16px';
-  font-size: 16px;
-}
-
-.ql-size-12px {
-  font-size: 12px;
-}
-
-.ql-size-13px {
-  font-size: 13px;
-}
-
-.ql-size-14px {
-  font-size: 14px;
-}
-
-.ql-size-15px {
-  font-size: 15px;
-}
-
-.ql-size-16px {
-  font-size: 16px;
-}
-</style>
-
-<!-- 专门针对标签选择的样式 -->
-<style scoped>
-/* 标签网格容器：自动换行的 Flex 布局 */
 .tags-grid {
   display: flex;
   flex-wrap: wrap;
@@ -438,7 +256,6 @@ if (articleForm.id) {
   margin-top: 5px;
 }
 
-/* 自定义标签基础样式 */
 .custom-tag {
   padding: 6px 16px;
   border-radius: 20px;

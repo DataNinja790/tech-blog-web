@@ -6,6 +6,9 @@ import { likeOrControllArticleApi } from '@/api/blog'
 import { successMessage, errorMessage } from '@/utils/message'
 import { submitCommentApi, getFatherCommentsApi, getChildCommentsApi, getArticleApi } from '@/api/blog'
 import { useUserStore } from '@/stores/user'
+import { MdPreview, MdCatalog } from 'md-editor-v3';
+// preview.css相比style.css少了编辑器那部分样式
+import 'md-editor-v3/lib/preview.css';
 
 // 路由信息
 const route = useRoute()
@@ -279,7 +282,7 @@ onMounted(async () => {
 			</header>
 
 			<!-- 文章内容 -->
-			<div class="article-content" v-html="article.content"></div>
+			<MdPreview :id="'preview-only'" :modelValue="article.content" previewTheme="color-theme" />
 
 			<!-- 底部互动栏 -->
 			<div class="card-actions">
@@ -419,7 +422,7 @@ onMounted(async () => {
 /* ... 之前的通用样式保持不变 ... */
 .page-container {
 	min-height: 100vh;
-	background-color: #f5f7fa;
+	background-color: #ffffff;
 	padding: 20px;
 	display: flex;
 	justify-content: center;
@@ -557,9 +560,6 @@ onMounted(async () => {
 	border-radius: 4px;
 }
 
-/* 如果希望图片尽量填满容器（可选），取消注释下面规则 */
-/* .article-content img { width: 100% !important; } */
-
 .card-actions {
 	margin-top: 10px;
 	padding-top: 16px;
@@ -651,7 +651,7 @@ onMounted(async () => {
 
 .comment-input {
 	width: 100%;
-	background-color: #fff;
+	background-color: #f5f7fa;
 	border: 1px solid #dcdfe6;
 	border-radius: 6px;
 	padding: 12px;

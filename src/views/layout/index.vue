@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
 import { useRouter } from 'vue-router'
+import { successMessage, errorMessage } from '@/utils/message'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -11,7 +12,7 @@ const userStore = useUserStore()
 const allMenus = [
   { title: '首页', index: '/' },
   { title: '博客', index: '/blog' },
-  { title: '关于我', index: '/about' },
+  { title: '留言', index: '/messageBoard' },
   { title: '草稿箱', index: '/blog/drafts' },
 ]
 
@@ -32,8 +33,9 @@ const mainMenus = computed(() => visibleMenus.value.slice(0, 3))
 const moreMenus = computed(() => visibleMenus.value.slice(3))
 
 // 退出登录方法
-const logout = () => {
-  userStore.logout()
+const logout = async () => {
+  await userStore.logout()
+  successMessage("退出登录成功")
 }
 </script>
 

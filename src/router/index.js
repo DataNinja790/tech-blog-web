@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import layoutView from '@/views/layout/index.vue'
 import homeView from '@/views/home/index.vue'
 import blogView from '@/views/blog/index.vue'
-import aboutView from '@/views/about/index.vue'
+import messageBoardView from '@/views/messageBoard/index.vue'
 import profileView from '@/views/profile/index.vue'
 import loginAdminView from '@/views/loginAdmin/index.vue'
 import articleNewView from '@/views/blogEdit/index.vue'
@@ -22,7 +22,7 @@ const router = createRouter({
       children: [
         { path: '', name: '', component: homeView },
         { path: 'blog', name: 'blog', component: blogView },
-        { path: 'about', name: 'about', component: aboutView },
+        { path: 'messageBoard', name: 'messageBoard', component: messageBoardView },
         { path: 'profile', name: 'profile', component: profileView },
         { path: 'blog/drafts', name: 'blogDrafts', component: blogDraftsView },
       ],

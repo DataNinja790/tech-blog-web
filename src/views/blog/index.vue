@@ -107,6 +107,7 @@ const handleSelect = (item) => {
 
 // 点赞或收藏文章的方法，actionType为0表示点赞，1表示收藏
 const likeOrControllArticle = async (articleId, actionType) => {
+  userStore.isArticleLiked(articleId)
   const actionInfo = {
     articleId: articleId,
     actionType: actionType

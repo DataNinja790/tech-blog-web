@@ -70,6 +70,4 @@ export const getUserCollectListApi = async () =>
     params: {
       actionType: COLLECT_TYPE,
     },
-    // 本次请求是刷新请求，刷新失败后不重试也不提示
-    refresh: true,
   })

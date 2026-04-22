@@ -60,16 +60,17 @@ request.interceptors.request.use((config) => {
 
 // 响应拦截器
 request.interceptors.response.use(
+  // 成功拦截
   (response) => {
     return response.data
   },
+  // 失败拦截
   async (error) => {
     const userStore = useUserStore()
 
     // 不需要打印提示信息的情况
     const currentUrl = window.location.href
     if (
-      error.config.refresh ||
       currentUrl === 'http://localhost:5173/404' ||
       sessionStorage.getItem(IS_LOGIN_SESSION_KEY) != null
     ) {
@@ -82,6 +83,7 @@ request.interceptors.response.use(
       if (error.response.status === 401) {
         try {
           if (!userStore.isLogin()) {
+            console.log('refresh', error.config)
             errorMessage(LOGIN_REQUIRED)
             // 弹登录窗口
             openLoginDialog()
@@ -91,6 +93,7 @@ request.interceptors.response.use(
             try {
               // 刷新token
               await userStore.refreshUserInfo()
+              isRefreshing = false
             } catch (refreshError) {
               // 刷新失败，可能是refreshToken过期了
               if (!userStore.isLogin()) {
@@ -118,7 +121,6 @@ request.interceptors.response.use(
           }
         } finally {
           // 刷新完成，重置状态
-          isRefreshing = false
           retryQueue.clearRetryQueue()
         }
       } else {

@@ -92,10 +92,14 @@ export const useUserStore = defineStore('user', {
     // 更新点赞列表
     async updateLikeList() {
       try {
+        // 如果没有登录，就不刷新
+        if (!this.isLogin()) {
+          return
+        }
         const result = await getUserLikeListApi()
         this.likeList = result.data || []
       } catch (error) {
-        console.error('获取用户点赞列表失败:', error)
+        console.error('获取用户点赞列表失败:', this.toString())
         this.likeList = []
       }
     },
@@ -103,6 +107,10 @@ export const useUserStore = defineStore('user', {
     // 更新收藏列表
     async updateCollectList() {
       try {
+        // 如果没有登录，就不刷新
+        if (!this.isLogin()) {
+          return
+        }
         const result = await getUserCollectListApi()
         this.collectList = result.data || []
         console.log('更新收藏列表:', this.collectList)
