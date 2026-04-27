@@ -61,7 +61,7 @@ export const getUserLikeListApi = async () =>
       actionType: LIKE_TYPE,
     },
     // 本次请求是刷新请求，刷新失败后不重试也不提示
-    refresh: true,
+    type: 'refresh',
   })
 
 // 获取用户收藏的博客列表
@@ -70,4 +70,32 @@ export const getUserCollectListApi = async () =>
     params: {
       actionType: COLLECT_TYPE,
     },
+    type: 'refresh',
   })
+
+// 生成已发布的文章的副本，用来编辑
+export const generateArticleApi = async (articleId) =>
+  await request.post(`/api/article/generate/${articleId}`)
+
+// 获取最近发布的5篇文章
+export const getTop5ArticleListApi = async () => await request.get('/api/article/Top5')
+
+// 获取指定文章下指定用户的评论列表
+export const getUserCommentsApi = async (articleId) =>
+  await request.get('/api/article/action/comments/user', {
+    params: {
+      articleId: articleId,
+    },
+    type: 'refresh',
+  })
+
+// 修改评论内容
+export const updateCommentApi = async (commentId, content) =>
+  await request.post('/api/article/action/comment/update', {
+    commentId: commentId,
+    newCommentContent: content,
+  })
+
+// 删除评论
+export const deleteCommentApi = async (commentId) =>
+  await request.delete(`/api/article/action/comment/${commentId}`)

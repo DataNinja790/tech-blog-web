@@ -2,12 +2,13 @@
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { listAllTagsApi } from '@/api/blog'
+import { listAllTagsApi, generateArticleApi } from '@/api/blog'
 import { Search } from '@element-plus/icons-vue'
 import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
-import { getArticlePageListApi, likeOrControllArticleApi } from '@/api/blog'
+import { getArticlePageListApi, likeOrControllArticleApi, deleteArticleApi } from '@/api/blog'
 
 // 用户信息
 const userStore = useUserStore()
@@ -107,7 +108,6 @@ const handleSelect = (item) => {
 
 // 点赞或收藏文章的方法，actionType为0表示点赞，1表示收藏
 const likeOrControllArticle = async (articleId, actionType) => {
-  userStore.isArticleLiked(articleId)
   const actionInfo = {
     articleId: articleId,
     actionType: actionType
@@ -122,6 +122,42 @@ const likeOrControllArticle = async (articleId, actionType) => {
     // 获取用户收藏列表
     await userStore.updateCollectList()
   }
+}
+
+// 编辑已发布文章
+const handleEdit = async (articleId) => {
+  const result = await generateArticleApi(articleId)
+  if (result.code === 200) {
+    router.push(`/article/edit/${result.data}`)
+  } else {
+    errorMessage("编辑失败")
+  }
+}
+
+// 删除文章
+const handleDelete = async (articleId) => {
+  // 掉转了选择按钮的文本，让“否”跟明显，防止用户误操作删除了文章。
+  ElMessageBox.confirm(
+    '是否删除该博客？',
+    '删除',
+    {
+      distinguishCancelAndClose: true,
+      confirmButtonText: '否',
+      cancelButtonText: '是',
+      type: 'error',
+    }
+  ).then(async () => {
+    // 用户选择了“否”，不执行删除操作
+  }).catch(async () => {
+    // 用户选择了“是”，执行删除操作
+    const result = await deleteArticleApi(articleId);
+    if (result.code === 200) {
+      successMessage('文章删除成功');
+      getArticlePageList();
+    } else {
+      errorMessage(result.msg);
+    }
+  })
 }
 
 // 获取文章列表
@@ -208,6 +244,28 @@ restaurants.value = loadAll()
               </svg>
               <span>{{ article.collectCount }}</span>
             </div>
+            <!-- 编辑按钮 -->
+            <div v-if="userStore.isAdmin()" class="edit-btn-wrapper" @click.stop>
+              <el-button type="primary" link size="small" @click="handleEdit(article.id)" title="编辑文章">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" class="icon-action">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </el-button>
+            </div>
+            <!-- 删除按钮 -->
+            <div v-if="userStore.isAdmin()" class="delete-btn-wrapper" @click.stop>
+              <el-button type="danger" link size="small" @click="handleDelete(article.id)" title="删除文章">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" class="icon-action">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </el-button>
+            </div>
           </div>
         </div>
         <!-- 右侧图片区域：增加 v-if 判断，只有存在 cover 时才渲染 -->
@@ -236,6 +294,41 @@ restaurants.value = loadAll()
 </template>
 
 <style scoped>
+/* 编辑按钮容器 */
+.edit-btn-wrapper {
+  position: absolute;
+  bottom: 5px;
+  right: 28px;
+  z-index: 10;
+  /* 确保在其他内容之上 */
+  opacity: 1;
+  /* 默认隐藏，鼠标悬停时显示 */
+  transition: opacity 0.2s ease;
+}
+
+/* 删除按钮容器 */
+.delete-btn-wrapper {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  z-index: 10;
+  /* 确保在其他内容之上 */
+  opacity: 1;
+  /* 默认隐藏，鼠标悬停时显示 */
+  transition: opacity 0.2s ease;
+}
+
+/* 鼠标悬停在卡片上时显示编辑按钮 */
+.article-card:hover .action-btn-wrapper {
+  opacity: 1;
+}
+
+/* 图标样式 */
+.icon-action {
+  width: 16px;
+  height: 16px;
+}
+
 /* --- 左侧栏视觉升级 --- */
 .left-column {
   width: 260px;
@@ -385,6 +478,7 @@ restaurants.value = loadAll()
 }
 
 .article-card {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: stretch;

@@ -1,9 +1,14 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useUserStore } from '@/stores/user'
 import { publishMessageApi, listAllMessageApi, deleteByMessageIdApi } from '@/api/message'
 
+// 留言框中的新留言
 const newMessage = ref('')
+// 所有留言
 const messages = ref([])
+// 用户信息
+const userStore = useUserStore()
 
 const listAllMessage = async () => {
   const result = await listAllMessageApi()
@@ -55,7 +60,7 @@ listAllMessage()
         </div>
         <div class="message-footer">
           <span class="timestamp">{{ msg.publishTime }}</span>
-          <button @click="deleteMessage(msg.id)" class="delete-btn">删除</button>
+          <button v-if="userStore.isAdmin()" @click="deleteMessage(msg.id)" class="delete-btn">删除</button>
         </div>
       </div>
     </div>

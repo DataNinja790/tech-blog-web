@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED, DOMAIN_NAME } from '@/utils/constants'
+import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED, DOMAIN_NAME, LOCALHOST } from '@/utils/constants'
 import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
@@ -38,7 +38,7 @@ const retryQueue = {
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: `${DOMAIN_NAME}`,
+  baseURL: `${LOCALHOST}`,
   timeout: 600000,
   validateStatus: (status) => status >= 200 && status < 400,
 })
@@ -93,17 +93,18 @@ request.interceptors.response.use(
             try {
               // 刷新token
               await userStore.refreshUserInfo()
-              isRefreshing = false
             } catch (refreshError) {
-              // 刷新失败，可能是refreshToken过期了
-              if (!userStore.isLogin()) {
-                // 刷新失败，清除登录状态
-                userStore.logout()
-                // 提示用户登录过期
-                errorMessage(LOGIN_EXPIRED)
-                // 弹登录窗口
-                openLoginDialog()
+              console.log('刷新失败，url：', error.config.url, userStore.toString())
+              // 刷新失败，清除登录状态
+              userStore.logout()
+              // 刷新的接口，不要求提示用户登录
+              if (error.config.type === 'refresh') {
+                return Promise.reject(error)
               }
+              // 提示用户登录过期
+              errorMessage(LOGIN_EXPIRED)
+              // 弹登录窗口
+              openLoginDialog()
               return Promise.reject(error)
             }
             // 刷新成功，重试队列中的请求
@@ -122,6 +123,7 @@ request.interceptors.response.use(
         } finally {
           // 刷新完成，重置状态
           retryQueue.clearRetryQueue()
+          isRefreshing = false
         }
       } else {
         // 其它HTTP错误

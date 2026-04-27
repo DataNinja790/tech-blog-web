@@ -161,10 +161,10 @@ const quit = () => {
     }
   ).then(async () => {
     await saveArticle()
-    router.go(-1)
+    router.push('blog/drafts')
   }).catch((action) => {
     if (!(action === 'close')) {
-      router.go(-1)
+      router.push('blog/drafts')
     }
   })
 }
@@ -193,8 +193,9 @@ if (articleForm.id) {
 
   <!-- 固定定位按钮 -->
   <div class="editor-actions">
-    <el-button type="success"
-      @click="publishFormVisible = true; articleForm.title = ''; tagAllList.forEach(v => v.isChecked = false);">
+    <el-button type="success" @click="publishFormVisible = true;
+    articleForm.title = (articleForm.title != null ? articleForm.title : '');
+    tagAllList.forEach(v => v.isChecked = false);">
       发布
     </el-button>
     <el-button plain @click="quit">退出</el-button>

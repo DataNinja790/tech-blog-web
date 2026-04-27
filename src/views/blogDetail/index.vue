@@ -1,13 +1,16 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
 import { ref, onMounted } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
 import { likeOrControllArticleApi } from '@/api/blog'
 import { successMessage, errorMessage } from '@/utils/message'
-import { submitCommentApi, getFatherCommentsApi, getChildCommentsApi, getArticleApi } from '@/api/blog'
+import {
+	submitCommentApi, getFatherCommentsApi, getChildCommentsApi,
+	getArticleApi, getUserCommentsApi, updateCommentApi, deleteCommentApi
+} from '@/api/blog'
 import { useUserStore } from '@/stores/user'
-import { MdPreview, MdCatalog } from 'md-editor-v3';
-// preview.css相比style.css少了编辑器那部分样式
+import { MdPreview } from 'md-editor-v3';
 import 'md-editor-v3/lib/preview.css';
 
 // 路由信息
@@ -22,29 +25,39 @@ const loading = ref(true)
 // 文章详情
 const article = ref({})
 
+// 评论数量
+let commentCount = 0
+
 // 文章id，从路由参数获取
 const articleId = Number(route.params.id)
 
 // 用户信息
 const userStore = useUserStore()
 
-// 使用 userStore.isArticleCollected(articleId) 直接判断收藏状态，无需本地 ref
-
 // 评论内容
 const commentContent = ref('')
 
+// 修改评论编辑内容
+const editContent = ref('')
+
 // 记录当前正在回复的评论ID，如果为null表示没有展开回复框
 const activeReplyId = ref(null)
+
+// 评论编辑id
+const editCommentId = ref(null)
 
 // 回复输入框的内容
 const replyContent = ref('')
 
 // 评论列表
-// 有一下属性
+// 有以下属性
 // 父评论信息：fatherComment
 // 子评论是否展开：childCommentsVisible（默认false）
 // 子评论列表：每个子评论包含子评论信息和子评论的用户信息 childComments:[]
 const commentList = ref([])
+
+// 当前用户的评论列表
+const commentUserList = ref([])
 
 // 评论回复框的显示/隐藏
 const toggleReplyBox = (id) => {
@@ -58,10 +71,25 @@ const toggleReplyBox = (id) => {
 	}
 }
 
+// 评论修改编辑框的显示
+const toggleEditBox = (commentId, commentContent) => {
+	console.log("commentId, commentContent", commentId, commentContent)
+	if (editCommentId.value === commentId) {
+		editCommentId.value = null
+	}
+	else {
+		editCommentId.value = commentId
+		editContent.value = commentContent
+	}
+	console.log("editCommentId, editContent", editCommentId.value, editContent.value)
+}
+
 // 取消回复
 const cancelReply = () => {
 	activeReplyId.value = null
 	replyContent.value = ''
+	editCommentId.value = null
+	editContent.value = ''
 }
 
 // 获取所有父评论列表
@@ -69,6 +97,12 @@ const getFatherComments = async () => {
 	// 更新评论列表
 	const result = await getFatherCommentsApi(articleId)
 	if (result.code == 200) {
+		if (result.data == null || result.data.length == 0) {
+			commentList.value = []
+			commentCount = 0
+			return
+		}
+		commentCount = result.data.length
 		for (let i = 0; i < result.data.length; i++) {
 			if (i < commentList.value.length) {
 				commentList.value[i].fatherComment = result.data[i]
@@ -89,28 +123,24 @@ const getChildComments = async () => {
 	for (let i = 0; i < commentList.value.length; i++) {
 		fatherCommentIds.push(commentList.value[i].fatherComment.id)
 	}
-	console.log("需要获取子评论的父评论ID列表：", fatherCommentIds)
 	if (fatherCommentIds.length == 0) {
-		console.log("没有需要获取子评论的父评论")
+		article.value.commentCount = commentCount
 		return
 	}
 	const result = await getChildCommentsApi(articleId, fatherCommentIds)
-	if (result.data instanceof Map) {
-		console.log("这是一个 Map（哈希表）");
-	}
-	console.log("获取子评论接口返回结果：", result)
 	if (result.code == 200) {
 		if (result.data == null || result.data.size == 0) {
-			console.log("没有需要获取的子评论")
+			article.value.commentCount = commentCount
 			return
 		}
 		for (let i = 0; i < commentList.value.length; i++) {
 			if (result.data[commentList.value[i].fatherComment.id]) {
 				commentList.value[i].childComments = result.data[commentList.value[i].fatherComment.id] || []
+				commentCount += commentList.value[i].childComments.length
 			}
 		}
+		article.value.commentCount = commentCount
 	}
-	console.log("子评论列表：", commentList.value)
 }
 
 // 发布评论
@@ -127,6 +157,8 @@ const submitComment = async () => {
 		await getFatherComments()
 		// 刷新子评论列表
 		await getChildComments()
+		// 获取用户评论列表
+		await getUserComments(articleId)
 	} else {
 		errorMessage(result.message || "评论发布失败")
 	}
@@ -136,14 +168,13 @@ const submitComment = async () => {
 }
 
 // 回复评论
-const submitReply = async (fatherCommentId, replyCommentId, replyUserId) => {
+const submitReply = async (fatherCommentId, replyCommentId) => {
 	if (!replyContent.value.trim()) return
 	const newComment = {
 		articleId: articleId,
 		commentContent: replyContent.value,
 		fatherCommentId: fatherCommentId,
 		replyCommentId: replyCommentId || null,
-		replyUserId: replyUserId || null
 	}
 	const result = await submitCommentApi(newComment)
 	if (result.code == 200) {
@@ -154,17 +185,61 @@ const submitReply = async (fatherCommentId, replyCommentId, replyUserId) => {
 				break
 			}
 		}
-		successMessage("回复发布成功")
 		// 刷新父评论列表
 		await getFatherComments()
 		// 刷新子评论列表
 		await getChildComments()
+		// 获取用户评论列表
+		await getUserComments(articleId)
+		successMessage("回复发布成功")
 	} else {
 		errorMessage(result.message || "回复发布失败")
 	}
-	// 发表评论成功后，重置状态
+	// 发表评论后，重置状态
 	activeReplyId.value = null
 	commentContent.value = ''
+}
+
+// 编辑评论
+const editComment = async (commentId) => {
+	if (!editContent.value.trim()) return
+	const result = await updateCommentApi(commentId, editContent.value)
+	if (result.code === 200) {
+		successMessage("评论修改成功")
+		// 刷新父评论列表
+		await getFatherComments()
+		// 刷新子评论列表
+		await getChildComments()
+	}
+	// 修改评论后，重置状态
+	editCommentId.value = null
+	editComment.value = ''
+}
+
+// 删除评论
+const deleteComment = async (commentId) => {
+	ElMessageBox.confirm(
+		'是否删除该评论？',
+		'删除',
+		{
+			distinguishCancelAndClose: true,
+			confirmButtonText: '否',
+			cancelButtonText: '是',
+			type: 'error',
+		}
+	).then(async () => {
+		// 用户选择了“否”，不执行删除操作
+	}).catch(async () => {
+		// 用户选择了“是”，执行删除操作
+		const result = await deleteCommentApi(commentId);
+		if (result.code === 200) {
+			successMessage('评论删除成功');
+			// 刷新父评论列表
+			await getFatherComments()
+			// 刷新子评论列表
+			await getChildComments()
+		}
+	})
 }
 
 // 展开和关闭子评论列表
@@ -184,6 +259,7 @@ const getArticle = async () => {
 	try {
 		const res = await getArticleApi(articleId)
 		article.value = res.data
+		article.value.commentCount = 0;
 		if (!article.value.id) article.value.id = articleId
 		// 规范文章中的图片：移除宽高属性与内联宽高，添加响应式样式
 		if (article.value.content) {
@@ -244,17 +320,30 @@ const likeOrControllArticle = async (articleId, actionType) => {
 	}
 }
 
+// 获取当前文章用户的评论列表
+const getUserComments = async () => {
+	if (!userStore.isLogin()) {
+		return;
+	}
+	const result = await getUserCommentsApi(articleId)
+	if (result.code == 200) {
+		commentUserList.value = result.data
+		console.log("用户评论列表：", commentUserList.value)
+	}
+}
+
 onMounted(async () => {
+	// 获取文章详情
+	await getArticle()
 	// 刷新父评论列表
 	await getFatherComments()
 	// 刷新子评论列表
 	await getChildComments()
-	// 获取文章详情
-	await getArticle()
-	console.log("文章详情：", article.value)
+	// 获取用户点赞列表
 	await userStore.updateLikeList()
+	// 获取用户收藏列表
 	await userStore.updateCollectList()
-	console.log("收藏状态：", userStore.isArticleCollected(articleId))
+	await getUserComments()
 })
 </script>
 
@@ -288,8 +377,7 @@ onMounted(async () => {
 			<div class="card-actions">
 				<div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
 					@click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
-					<svg class="icon" viewBox="0 0 24 24"
-						:fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
+					<svg class="icon" viewBox="0 0 24 24" :fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
 						:stroke="userStore.isArticleLiked(article.id) ? 'none' : 'currentColor'" stroke-width="2">
 						<path
 							d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -327,7 +415,7 @@ onMounted(async () => {
 
 			<!-- 评论列表区域 -->
 			<div class="comment-list">
-				<h3 class="comment-title">全部评论 ({{ commentList.length }})</h3>
+				<h3 class="comment-title">全部评论 ({{ article.commentCount }})</h3>
 				<div v-for="comment in commentList" :key="comment.fatherComment.id" class="comment-item">
 					<!-- 1. 父评论容器 -->
 					<div class="father-comment-wrapper">
@@ -337,16 +425,23 @@ onMounted(async () => {
 						<div class="comment-body">
 							<div class="user-info">
 								<span class="username">{{ comment.fatherComment.nickname }}</span>
-								<span class="time">{{ comment.fatherComment.publishTime }}</span>
+								<span v-if="comment.fatherComment.isAdminComment" class="time">{{ "作者"
+								}}</span>
+								<span v-if="commentUserList.includes(comment.fatherComment.id)" class="time">{{ "你发布的评论"
+								}}</span>
 							</div>
 							<div class="comment-text">
 								{{ comment.fatherComment.commentContent }}
 							</div>
 							<!-- 按钮组 -->
 							<div class="comment-actions">
+								<span class="time">{{ comment.fatherComment.publishTime }}</span>
 								<span class="reply-trigger" @click="toggleReplyBox(comment.fatherComment.id)">回复</span>
-								<div v-if="comment.childComments && comment.childComments.length > 0"
-									class="reply-trigger" @click="unfoldChildComments(comment.fatherComment.id)">
+								<span class="reply-trigger"
+									@click="toggleEditBox(comment.fatherComment.id, comment.fatherComment.commentContent)">编辑</span>
+								<span class="reply-trigger" @click="deleteComment(comment.fatherComment.id)">删除</span>
+								<div v-if="comment.childComments && comment.childComments.length > 0" class="reply-trigger"
+									@click="unfoldChildComments(comment.fatherComment.id)">
 									展示{{ comment.childComments.length }}条回复
 								</div>
 							</div>
@@ -365,8 +460,24 @@ onMounted(async () => {
 							<div class="reply-button-group">
 								<button class="btn-cancel" @click="cancelReply">取消</button>
 								<button class="btn-submit" :disabled="!replyContent.trim()"
-									@click="submitReply(comment.fatherComment.id, comment.fatherComment.id, comment.fatherComment.userId)">
+									@click="submitReply(comment.fatherComment.id, comment.fatherComment.id)">
 									发布
+								</button>
+							</div>
+						</div>
+					</div>
+					<!-- 父评论编辑 -->
+					<div v-if="editCommentId === comment.fatherComment.id" class="reply-editor child-reply-box">
+						<!-- 左侧：当前用户头像 -->
+						<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
+						<!-- 右侧：输入框及按钮 -->
+						<div class="reply-form">
+							<textarea v-model="editContent" class="reply-input" placeholder="请输入评论内容..." rows="2"></textarea>
+							<div class="reply-button-group">
+								<button class="btn-cancel" @click="cancelReply">取消</button>
+								<button class="btn-submit" :disabled="!editContent.trim()"
+									@click="editComment(comment.fatherComment.id)">
+									编辑
 								</button>
 							</div>
 						</div>
@@ -382,13 +493,20 @@ onMounted(async () => {
 							<div class="comment-body">
 								<div class="user-info">
 									<span class="username">{{ child.nickname }}</span>
-									<span class="time">{{ child.publishTime }}</span>
+									<span v-if="child.isAdminComment" class="time">{{ "作者"
+									}}</span>
+									<span v-if="commentUserList.includes(child.id)" class="time">{{
+										"你发布的评论"
+									}}</span>
 								</div>
 								<div class="comment-text">{{ '@' + child.replyUserNickname + ': ' + child.commentContent
 								}}</div>
 								<!-- 子评论操作栏 -->
 								<div class="comment-actions">
+									<span class="time">{{ child.publishTime }}</span>
 									<span class="reply-trigger" @click="toggleReplyBox(child.id)">回复</span>
+									<span class="reply-trigger" @click="toggleEditBox(child.id, child.commentContent)">编辑</span>
+									<span class="reply-trigger" @click="deleteComment(child.id)">删除</span>
 								</div>
 							</div>
 
@@ -404,8 +522,25 @@ onMounted(async () => {
 									<div class="reply-button-group">
 										<button class="btn-cancel" @click="cancelReply">取消</button>
 										<button class="btn-submit" :disabled="!replyContent.trim()"
-											@click="submitReply(comment.fatherComment.id, child.id, child.userId)">
+											@click="submitReply(comment.fatherComment.id, child.id)">
 											发布
+										</button>
+									</div>
+								</div>
+							</div>
+							<!-- 子评论编辑 -->
+							<div v-if="editCommentId === child.id" class="reply-editor child-reply-box">
+								<!-- 左侧：当前用户头像 -->
+								<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
+								<!-- 右侧：输入框及按钮 -->
+								<div class="reply-form">
+									<textarea v-model="editContent" class="reply-input"
+										:placeholder="child.replyUserNickname ? '回复@' + child.replyUserNickname : '输入你的回复...'"
+										rows="2"></textarea>
+									<div class="reply-button-group">
+										<button class="btn-cancel" @click="cancelReply">取消</button>
+										<button class="btn-submit" :disabled="!editContent.trim()" @click="editComment(child.id)">
+											编辑
 										</button>
 									</div>
 								</div>
@@ -419,6 +554,17 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 使用 :deep() 穿透到 md-editor-v3 组件内部，重置标题的上边距 */
+:deep(.md-editor-preview) h1,
+:deep(.md-editor-preview) h2,
+:deep(.md-editor-preview) h3,
+:deep(.md-editor-preview) h4,
+:deep(.md-editor-preview) h5,
+:deep(.md-editor-preview) h6 {
+	margin-top: 0.5em !important;
+	/* 强制将上边距设为 0 */
+}
+
 /* ... 之前的通用样式保持不变 ... */
 .page-container {
 	min-height: 100vh;
@@ -430,7 +576,7 @@ onMounted(async () => {
 
 .article-content-container {
 	width: 100%;
-	max-width: 550px;
+	max-width: 600px;
 	padding: 0 10px;
 	position: relative;
 }
@@ -447,7 +593,7 @@ onMounted(async () => {
 	font-weight: 700;
 	color: #1f2329;
 	line-height: 1.4;
-	margin: 0 0 8px;
+	margin: 0 0 4px;
 	display: block;
 	text-align: left;
 }
@@ -493,7 +639,7 @@ onMounted(async () => {
 .tags {
 	display: flex;
 	gap: 6px;
-	margin-bottom: 24px;
+	margin-bottom: 10px;
 	flex-wrap: wrap;
 }
 
@@ -699,9 +845,6 @@ onMounted(async () => {
 
 /* --- 核心修改：垂直流布局 --- */
 /* 1. 父评论项：改为垂直排列 */
-
-
-
 .comment-item {
 	display: flex;
 	flex-direction: column;
