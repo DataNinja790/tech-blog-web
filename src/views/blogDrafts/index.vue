@@ -53,13 +53,11 @@ const deleteArticle = async (id) => {
     '删除',
     {
       distinguishCancelAndClose: true,
-      confirmButtonText: '否',
-      cancelButtonText: '是',
+      confirmButtonText: '是',
+      cancelButtonText: '否',
       type: 'error',
     }
   ).then(async () => {
-    // 用户选择了“否”，不执行删除操作
-  }).catch(async () => {
     // 用户选择了“是”，执行删除操作
     const result = await deleteArticleApi(id);
     if (result.code === 200) {
@@ -68,7 +66,7 @@ const deleteArticle = async (id) => {
     } else {
       errorMessage(result.msg);
     }
-  })
+  }).catch()
 }
 
 // 获取文章列表

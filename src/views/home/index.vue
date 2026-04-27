@@ -38,7 +38,7 @@ getTop5ArticleList()
       <h2>📚 最新文章</h2>
       <ul>
         <li v-for="article in top5ArticleList" :key="article.id">
-          📖 <a href="#">{{ article.title }}</a>
+          📖 <a :href="`/blog/${article.id}`">{{ article.title }}</a>
         </li>
       </ul>
     </div>

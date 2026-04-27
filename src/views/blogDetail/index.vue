@@ -59,6 +59,14 @@ const commentList = ref([])
 // 当前用户的评论列表
 const commentUserList = ref([])
 
+// 是否点击了发表评论
+const publishLoading = ref(false)
+
+// 是否点击了回复
+const replyLoading = ref(false)
+
+// 是否点击了编辑
+const editLoading = ref(false)
 // 评论回复框的显示/隐藏
 const toggleReplyBox = (id) => {
 	if (activeReplyId.value === id) {
@@ -145,75 +153,96 @@ const getChildComments = async () => {
 
 // 发布评论
 const submitComment = async () => {
-	if (!commentContent.value.trim()) return
-	const newComment = {
-		articleId: article.value.id,
-		commentContent: commentContent.value,
+	try {
+		if (!commentContent.value.trim()) return
+		publishLoading.value = true
+		console.log(!publishLoading.value && !commentContent.value.trim())
+		const newComment = {
+			articleId: article.value.id,
+			commentContent: commentContent.value,
+		}
+		const result = await submitCommentApi(newComment)
+		if (result.code == 200) {
+			publishLoading.value = false
+			successMessage("评论发布成功")
+			// 刷新父评论列表
+			await getFatherComments()
+			// 刷新子评论列表
+			await getChildComments()
+			// 获取用户评论列表
+			await getUserComments(articleId)
+		} else {
+			errorMessage(result.message || "评论发布失败")
+		}
+		// 发表评论成功后，重置状态
+		activeReplyId.value = null
+		commentContent.value = ''
 	}
-	const result = await submitCommentApi(newComment)
-	if (result.code == 200) {
-		successMessage("评论发布成功")
-		// 刷新父评论列表
-		await getFatherComments()
-		// 刷新子评论列表
-		await getChildComments()
-		// 获取用户评论列表
-		await getUserComments(articleId)
-	} else {
-		errorMessage(result.message || "评论发布失败")
+	finally {
+		publishLoading.value = false
 	}
-	// 发表评论成功后，重置状态
-	activeReplyId.value = null
-	commentContent.value = ''
 }
 
 // 回复评论
 const submitReply = async (fatherCommentId, replyCommentId) => {
-	if (!replyContent.value.trim()) return
-	const newComment = {
-		articleId: articleId,
-		commentContent: replyContent.value,
-		fatherCommentId: fatherCommentId,
-		replyCommentId: replyCommentId || null,
-	}
-	const result = await submitCommentApi(newComment)
-	if (result.code == 200) {
-		// 展开子评论列表
-		for (let i = 0; i < commentList.value.length; i++) {
-			if (commentList.value[i].fatherComment.id === fatherCommentId) {
-				commentList.value[i].childCommentsVisible = true
-				break
-			}
+	try {
+		if (!replyContent.value.trim()) return
+		replyLoading.value = true
+		const newComment = {
+			articleId: articleId,
+			commentContent: replyContent.value,
+			fatherCommentId: fatherCommentId,
+			replyCommentId: replyCommentId || null,
 		}
-		// 刷新父评论列表
-		await getFatherComments()
-		// 刷新子评论列表
-		await getChildComments()
-		// 获取用户评论列表
-		await getUserComments(articleId)
-		successMessage("回复发布成功")
-	} else {
-		errorMessage(result.message || "回复发布失败")
+		const result = await submitCommentApi(newComment)
+		if (result.code == 200) {
+			// 展开子评论列表
+			for (let i = 0; i < commentList.value.length; i++) {
+				if (commentList.value[i].fatherComment.id === fatherCommentId) {
+					commentList.value[i].childCommentsVisible = true
+					break
+				}
+			}
+			// 刷新父评论列表
+			await getFatherComments()
+			// 刷新子评论列表
+			await getChildComments()
+			// 获取用户评论列表
+			await getUserComments(articleId)
+			successMessage("回复发布成功")
+		} else {
+			errorMessage(result.message || "回复发布失败")
+		}
+		// 发表评论后，重置状态
+		activeReplyId.value = null
+		commentContent.value = ''
 	}
-	// 发表评论后，重置状态
-	activeReplyId.value = null
-	commentContent.value = ''
+	finally {
+		replyLoading.value = false
+	}
 }
 
 // 编辑评论
 const editComment = async (commentId) => {
-	if (!editContent.value.trim()) return
-	const result = await updateCommentApi(commentId, editContent.value)
-	if (result.code === 200) {
-		successMessage("评论修改成功")
-		// 刷新父评论列表
-		await getFatherComments()
-		// 刷新子评论列表
-		await getChildComments()
+	try {
+		editLoading.value = true
+		if (!editContent.value.trim()) return
+		const result = await updateCommentApi(commentId, editContent.value)
+		if (result.code === 200) {
+			successMessage("评论修改成功")
+			// 刷新父评论列表
+			await getFatherComments()
+			// 刷新子评论列表
+			await getChildComments()
+		}
+		// 修改评论后，重置状态
+		editCommentId.value = null
+		editComment.value = ''
+		editLoading.value = false
 	}
-	// 修改评论后，重置状态
-	editCommentId.value = null
-	editComment.value = ''
+	finally {
+		editLoading.value = false
+	}
 }
 
 // 删除评论
@@ -223,13 +252,11 @@ const deleteComment = async (commentId) => {
 		'删除',
 		{
 			distinguishCancelAndClose: true,
-			confirmButtonText: '否',
-			cancelButtonText: '是',
+			confirmButtonText: '是',
+			cancelButtonText: '否',
 			type: 'error',
 		}
 	).then(async () => {
-		// 用户选择了“否”，不执行删除操作
-	}).catch(async () => {
 		// 用户选择了“是”，执行删除操作
 		const result = await deleteCommentApi(commentId);
 		if (result.code === 200) {
@@ -239,7 +266,7 @@ const deleteComment = async (commentId) => {
 			// 刷新子评论列表
 			await getChildComments()
 		}
-	})
+	}).catch()
 }
 
 // 展开和关闭子评论列表
@@ -358,6 +385,7 @@ onMounted(async () => {
 						stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
 						<polyline points="15 18 9 12 15 6"></polyline>
 					</svg>
+					<span class="back-text">返回</span>
 				</button>
 				<h1 class="title">{{ article.title }}</h1>
 				<div class="meta-info">
@@ -377,7 +405,8 @@ onMounted(async () => {
 			<div class="card-actions">
 				<div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
 					@click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
-					<svg class="icon" viewBox="0 0 24 24" :fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
+					<svg class="icon" viewBox="0 0 24 24"
+						:fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
 						:stroke="userStore.isArticleLiked(article.id) ? 'none' : 'currentColor'" stroke-width="2">
 						<path
 							d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -407,9 +436,10 @@ onMounted(async () => {
 				<h3 class="comment-title">发表评论</h3>
 				<div class="input-wrapper">
 					<textarea v-model="commentContent" class="comment-input" placeholder="请输入评论内容..."></textarea>
-					<button class="submit-btn" :disabled="!commentContent.trim()" @click="submitComment">
-						发布
-					</button>
+					<el-button type="primary" :disabled="!commentContent.trim()" :loading="publishLoading"
+						class="submit-btn" @click="submitComment">
+						<span>发布</span>
+					</el-button>
 				</div>
 			</div>
 
@@ -440,8 +470,8 @@ onMounted(async () => {
 								<span class="reply-trigger"
 									@click="toggleEditBox(comment.fatherComment.id, comment.fatherComment.commentContent)">编辑</span>
 								<span class="reply-trigger" @click="deleteComment(comment.fatherComment.id)">删除</span>
-								<div v-if="comment.childComments && comment.childComments.length > 0" class="reply-trigger"
-									@click="unfoldChildComments(comment.fatherComment.id)">
+								<div v-if="comment.childComments && comment.childComments.length > 0"
+									class="reply-trigger" @click="unfoldChildComments(comment.fatherComment.id)">
 									展示{{ comment.childComments.length }}条回复
 								</div>
 							</div>
@@ -459,10 +489,11 @@ onMounted(async () => {
 								rows="2"></textarea>
 							<div class="reply-button-group">
 								<button class="btn-cancel" @click="cancelReply">取消</button>
-								<button class="btn-submit" :disabled="!replyContent.trim()"
+								<el-button class="btn-submit" :disabled="!replyContent.trim()" type="primary"
+									:loading="replyLoading"
 									@click="submitReply(comment.fatherComment.id, comment.fatherComment.id)">
 									发布
-								</button>
+								</el-button>
 							</div>
 						</div>
 					</div>
@@ -472,13 +503,14 @@ onMounted(async () => {
 						<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
 						<!-- 右侧：输入框及按钮 -->
 						<div class="reply-form">
-							<textarea v-model="editContent" class="reply-input" placeholder="请输入评论内容..." rows="2"></textarea>
+							<textarea v-model="editContent" class="reply-input" placeholder="请输入评论内容..."
+								rows="2"></textarea>
 							<div class="reply-button-group">
 								<button class="btn-cancel" @click="cancelReply">取消</button>
-								<button class="btn-submit" :disabled="!editContent.trim()"
-									@click="editComment(comment.fatherComment.id)">
+								<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary"
+									:loading="editLoading" @click="editComment(comment.fatherComment.id)">
 									编辑
-								</button>
+								</el-button>
 							</div>
 						</div>
 					</div>
@@ -505,7 +537,8 @@ onMounted(async () => {
 								<div class="comment-actions">
 									<span class="time">{{ child.publishTime }}</span>
 									<span class="reply-trigger" @click="toggleReplyBox(child.id)">回复</span>
-									<span class="reply-trigger" @click="toggleEditBox(child.id, child.commentContent)">编辑</span>
+									<span class="reply-trigger"
+										@click="toggleEditBox(child.id, child.commentContent)">编辑</span>
 									<span class="reply-trigger" @click="deleteComment(child.id)">删除</span>
 								</div>
 							</div>
@@ -521,10 +554,11 @@ onMounted(async () => {
 										rows="2"></textarea>
 									<div class="reply-button-group">
 										<button class="btn-cancel" @click="cancelReply">取消</button>
-										<button class="btn-submit" :disabled="!replyContent.trim()"
+										<el-button class="btn-submit" :disabled="!replyContent.trim()" type="primary"
+											:loading="replyLoading"
 											@click="submitReply(comment.fatherComment.id, child.id)">
 											发布
-										</button>
+										</el-button>
 									</div>
 								</div>
 							</div>
@@ -539,9 +573,10 @@ onMounted(async () => {
 										rows="2"></textarea>
 									<div class="reply-button-group">
 										<button class="btn-cancel" @click="cancelReply">取消</button>
-										<button class="btn-submit" :disabled="!editContent.trim()" @click="editComment(child.id)">
+										<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary"
+											:loading="editLoading" @click="editComment(child.id)">
 											编辑
-										</button>
+										</el-button>
 									</div>
 								</div>
 							</div>
@@ -628,6 +663,10 @@ onMounted(async () => {
 
 .back-button svg {
 	stroke: currentColor;
+}
+
+.back-text {
+	line-height: 1;
 }
 
 .meta-info {
@@ -818,8 +857,6 @@ onMounted(async () => {
 .submit-btn {
 	position: static;
 	align-self: flex-end;
-	background-color: #67c23a;
-	color: white;
 	border: none;
 	border-radius: 4px;
 	padding: 6px 20px;
@@ -828,14 +865,8 @@ onMounted(async () => {
 	transition: background-color 0.2s, opacity 0.2s;
 }
 
-.submit-btn:hover {
-	background-color: #85ce61;
-}
-
 .submit-btn:disabled {
-	background-color: #a8abb2;
-	cursor: not-allowed;
-	opacity: 0.7;
+	background-color: #ccc;
 }
 
 /* --- 评论列表样式 --- */

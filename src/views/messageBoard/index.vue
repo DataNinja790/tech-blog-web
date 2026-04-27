@@ -10,6 +10,8 @@ const newMessage = ref('')
 const messages = ref([])
 // 用户信息
 const userStore = useUserStore()
+// 新增：加载状态
+const loading = ref(false)
 
 const listAllMessage = async () => {
   const result = await listAllMessageApi()
@@ -20,17 +22,24 @@ const listAllMessage = async () => {
 
 // 发布留言
 const addMessage = async () => {
-  if (newMessage.value.trim() !== '') {
-    await publishMessageApi(newMessage.value)
-    await listAllMessage()
-    newMessage.value = ''
-    successMessage("留言发布成功")
+  try {
+    loading.value = true
+    if (newMessage.value.trim() !== '') {
+      await publishMessageApi(newMessage.value)
+      await listAllMessage()
+      newMessage.value = ''
+      successMessage("留言发布成功")
+    }
+  }
+  finally {
+    loading.value = false
   }
 }
 
 // 删除留言
 const deleteMessage = async (id) => {
   await deleteByMessageIdApi(id)
+  successMessage("留言删除成功")
   await listAllMessage()
 }
 
@@ -49,13 +58,14 @@ listAllMessage()
     <div class="input-area">
       <div class="input-container">
         <textarea v-model="newMessage" placeholder="请输入留言内容..." rows="4"></textarea>
-        <button @click="addMessage" class="submit-btn" :disabled="isSubmitDisabled">
+        <el-button type="primary" :disabled="!newMessage.trim()" :loading="loading" class="submit-btn"
+          @click="addMessage">
           提交留言
-        </button>
+        </el-button>
       </div>
     </div>
 
-    <div class="message-list">
+    <div class=" message-list">
       <div v-for="msg in messages" :key="msg.id" class="message-card">
         <div class="message-content">
           {{ msg.content }}
@@ -88,42 +98,36 @@ h1 {
 
 .input-container {
   position: relative;
+  /* 新增：使用 flex 布局 */
+  display: flex;
+  flex-direction: column;
 }
 
 textarea {
   width: 100%;
   padding: 10px;
-  padding-bottom: 40px;
-  /* 为按钮留出空间 */
   border: 1px solid #ddd;
   border-radius: 4px;
   resize: vertical;
   font-family: inherit;
   box-sizing: border-box;
+  /* 增加底部间距，让按钮和输入框分开一点 */
+  margin-bottom: 10px;
 }
 
 .submit-btn {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  padding: 8px 15px;
-  background-color: #3498db;
-  color: white;
+  position: static;
+  margin-left: auto;
   border: none;
   border-radius: 4px;
+  padding: 6px 20px;
+  font-size: 14px;
   cursor: pointer;
-  transition: background-color 0.3s;
-  opacity: 0.7;
-  cursor: not-allowed;
+  transition: background-color 0.2s, opacity 0.2s;
 }
 
-.submit-btn:not(:disabled) {
-  opacity: 1;
-  cursor: pointer;
-}
-
-.submit-btn:not(:disabled):hover {
-  background-color: #2980b9;
+.submit-btn:disabled {
+  background-color: #ccc;
 }
 
 .message-list {
