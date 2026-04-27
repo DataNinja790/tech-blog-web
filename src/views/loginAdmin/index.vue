@@ -5,8 +5,6 @@ import { ElForm, ElFormItem, ElInput, ElButton } from 'element-plus'
 import { successMessage, errorMessage } from '@/utils/message'
 import { useUserStore } from '@/stores/user'
 import { useRouter } from 'vue-router'
-import { ERROR_SYSTEM } from '@/utils/constants'
-import { LOGIN_TYPE } from '@/utils/constants'
 
 // 定义表单数据
 const loginForm = reactive({
@@ -37,6 +35,7 @@ const login = async () => {
   // 先触发表单校验
   const valid = await formRef.value.validate()
   if (!valid) return
+  loading.value = true
   userStore.logout()
   const result = await loginAdminApi(loginForm)
   if (result.code === 200) {
@@ -57,7 +56,7 @@ const login = async () => {
     <div class="login-card">
       <div class="login-title">管理员登录</div>
 
-      <div class="login-form-container">
+      <div class="login-form-container" @keyup.enter="login">
         <el-form ref="formRef" :model="loginForm" :rules="rules" label-width="80px">
           <el-form-item label="用户名" prop="username">
             <el-input v-model="loginForm.username" placeholder="请输入用户名" />

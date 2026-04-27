@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { publishMessageApi, listAllMessageApi, deleteByMessageIdApi } from '@/api/message'
+import { successMessage } from '@/utils/message'
 
 // 留言框中的新留言
 const newMessage = ref('')
@@ -23,6 +24,7 @@ const addMessage = async () => {
     await publishMessageApi(newMessage.value)
     await listAllMessage()
     newMessage.value = ''
+    successMessage("留言发布成功")
   }
 }
 
@@ -46,7 +48,7 @@ listAllMessage()
 
     <div class="input-area">
       <div class="input-container">
-        <textarea v-model="newMessage" placeholder="请输入留言内容..." rows="4" @keyup.enter="addMessage"></textarea>
+        <textarea v-model="newMessage" placeholder="请输入留言内容..." rows="4"></textarea>
         <button @click="addMessage" class="submit-btn" :disabled="isSubmitDisabled">
           提交留言
         </button>
