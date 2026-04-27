@@ -2,8 +2,12 @@
 import { computed } from 'vue';
 import { useLoginStore } from '@/stores/login.js';
 import { toGiteeLoginApi } from '@/api/login';
+import { useRoute } from 'vue-router';
+import { REDIRECT_URL } from '@/utils/constants';
 
 const store = useLoginStore();
+
+const route = useRoute();
 
 // 核心技巧：使用计算属性双向绑定
 // get: 读取 store 中的状态
@@ -13,13 +17,12 @@ const visible = computed({
   set: (val) => store.setLoginVisible(val)
 });
 
-const handleClose = () => {
-  store.setLoginVisible(false);
-};
-
+// 前往Gitee登录
 const toGiteeLogin = async () => {
   try {
     const result = await toGiteeLoginApi();
+    // 存储当前路由，用于登录成功后跳转
+    localStorage.setItem(REDIRECT_URL, route.fullPath);
     window.location.href = result.data; // 跳转到 Gitee 授权页面
     // 这里可以添加一些提示，比如“正在跳转到 Gitee 授权页面...”
   } catch (error) {
@@ -62,7 +65,7 @@ const toGiteeLogin = async () => {
 </template>
 
 <style scoped>
-<style scoped>.login-content {
+.login-content {
   text-align: center;
   padding: 20px 0 10px;
 }

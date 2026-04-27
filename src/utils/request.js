@@ -38,7 +38,7 @@ const retryQueue = {
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: `${LOCALHOST}`,
+  baseURL: `${DOMAIN_NAME}`,
   timeout: 600000,
   validateStatus: (status) => status >= 200 && status < 400,
 })

@@ -23,3 +23,5 @@ export const LOGIN_REQUIRED = '未登录，请先登录'
 export const LIKE_TYPE = 0
 
 export const COLLECT_TYPE = 1
+
+export const REDIRECT_URL = 'redirect_url'
