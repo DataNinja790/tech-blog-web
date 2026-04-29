@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { publishMessageApi, listAllMessageApi, deleteByMessageIdApi } from '@/api/message'
-import { successMessage } from '@/utils/message'
+import { errorMessage, successMessage } from '@/utils/message'
 
 // 留言框中的新留言
 const newMessage = ref('')
@@ -25,10 +26,15 @@ const addMessage = async () => {
   try {
     loading.value = true
     if (newMessage.value.trim() !== '') {
-      await publishMessageApi(newMessage.value)
+      const result = await publishMessageApi(newMessage.value)
+      if (result.code == 200) {
+        successMessage('留言发布成功')
+      }
+      else {
+        errorMessage(result.msg || '留言发布失败')
+      }
       await listAllMessage()
       newMessage.value = ''
-      successMessage("留言发布成功")
     }
   }
   finally {
@@ -38,15 +44,23 @@ const addMessage = async () => {
 
 // 删除留言
 const deleteMessage = async (id) => {
-  await deleteByMessageIdApi(id)
-  successMessage("留言删除成功")
-  await listAllMessage()
+  // 掉转了选择按钮的文本，让“否”跟明显，防止用户误操作删除了文章。
+  ElMessageBox.confirm(
+    '是否删除该博客？',
+    '删除',
+    {
+      distinguishCancelAndClose: true,
+      confirmButtonText: '是',
+      cancelButtonText: '否',
+      type: 'error',
+    }
+  ).then(async () => {
+    // 选择了“是”，执行删除操作
+    await deleteByMessageIdApi(id)
+    successMessage("留言删除成功")
+    await listAllMessage()
+  }).catch()
 }
-
-// 计算属性判断输入框是否为空
-const isSubmitDisabled = computed(() => {
-  return newMessage.value.trim() === ''
-})
 
 listAllMessage()
 </script>

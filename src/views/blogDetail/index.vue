@@ -69,6 +69,7 @@ const replyLoading = ref(false)
 const editLoading = ref(false)
 // 评论回复框的显示/隐藏
 const toggleReplyBox = (id) => {
+	editCommentId.value = null
 	if (activeReplyId.value === id) {
 		// 如果点击同一个，收起回复框
 		activeReplyId.value = null
@@ -81,7 +82,7 @@ const toggleReplyBox = (id) => {
 
 // 评论修改编辑框的显示
 const toggleEditBox = (commentId, commentContent) => {
-	console.log("commentId, commentContent", commentId, commentContent)
+	activeReplyId.value = null
 	if (editCommentId.value === commentId) {
 		editCommentId.value = null
 	}
@@ -138,6 +139,10 @@ const getChildComments = async () => {
 	const result = await getChildCommentsApi(articleId, fatherCommentIds)
 	if (result.code == 200) {
 		if (result.data == null || result.data.size == 0) {
+			for (let i = 0; i < commentList.value.length; i++) {
+				commentList.value[i].childCommentsVisible = false
+				commentList.value[i].childComments = []
+			}
 			article.value.commentCount = commentCount
 			return
 		}
@@ -172,7 +177,7 @@ const submitComment = async () => {
 			// 获取用户评论列表
 			await getUserComments(articleId)
 		} else {
-			errorMessage(result.message || "评论发布失败")
+			errorMessage(result.msg || "评论发布失败")
 		}
 		// 发表评论成功后，重置状态
 		activeReplyId.value = null
@@ -211,7 +216,7 @@ const submitReply = async (fatherCommentId, replyCommentId) => {
 			await getUserComments(articleId)
 			successMessage("回复发布成功")
 		} else {
-			errorMessage(result.message || "回复发布失败")
+			errorMessage(result.msg || "回复发布失败")
 		}
 		// 发表评论后，重置状态
 		activeReplyId.value = null
@@ -230,15 +235,18 @@ const editComment = async (commentId) => {
 		const result = await updateCommentApi(commentId, editContent.value)
 		if (result.code === 200) {
 			successMessage("评论修改成功")
-			// 刷新父评论列表
-			await getFatherComments()
-			// 刷新子评论列表
-			await getChildComments()
+			// 修改评论后，重置状态
+			editCommentId.value = null
+			editComment.value = ''
+			editLoading.value = false
 		}
-		// 修改评论后，重置状态
-		editCommentId.value = null
-		editComment.value = ''
-		editLoading.value = false
+		else {
+			errorMessage(result.msg || "评论修改失败")
+		}
+		// 刷新父评论列表
+		await getFatherComments()
+		// 刷新子评论列表
+		await getChildComments()
 	}
 	finally {
 		editLoading.value = false
@@ -385,7 +393,7 @@ onMounted(async () => {
 						stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
 						<polyline points="15 18 9 12 15 6"></polyline>
 					</svg>
-					<span class="back-text">返回</span>
+					<span class="back-text">返回上一页</span>
 				</button>
 				<h1 class="title">{{ article.title }}</h1>
 				<div class="meta-info">
@@ -645,8 +653,9 @@ onMounted(async () => {
 	display: inline-flex;
 	margin: 0 0 8px 0;
 	/* 跟随标题左对齐 */
-	width: 36px;
+	width: auto;
 	height: 36px;
+	min-width: 80px;
 	padding: 6px;
 	border-radius: 6px;
 	background: transparent;
@@ -655,6 +664,8 @@ onMounted(async () => {
 	cursor: pointer;
 	align-items: center;
 	justify-content: center;
+	justify-content: flex-start;
+	gap: 8px;
 }
 
 .back-button:hover {
@@ -666,7 +677,12 @@ onMounted(async () => {
 }
 
 .back-text {
+	/* 可保留，但需配合其他样式 */
 	line-height: 1;
+	/* 调整字体大小 */
+	font-size: 14px;
+	/* 防止换行 */
+	white-space: nowrap;
 }
 
 .meta-info {

@@ -62,12 +62,12 @@ const logout = async () => {
                 <span>...</span>
               </div>
               <template #dropdown>
-                <el-dropdown-menu class="custom-dropdown-menu">
+                <el-dropdown class="custom-dropdown-menu">
                   <el-dropdown-item v-for="item in moreMenus" :key="item.index" :index="item.index"
                     :class="{ 'is-active': $route.path === item.index }" @click="router.push(item.index)">
                     {{ item.title }}
                   </el-dropdown-item>
-                </el-dropdown-menu>
+                </el-dropdown>
               </template>
             </el-dropdown>
           </el-menu>
@@ -199,22 +199,12 @@ const logout = async () => {
   display: flex;
   align-items: center;
   position: relative;
+  background-color: transparent !important;
 }
 
 .more-trigger:hover {
-  color: #409eff;
-}
-
-.more-trigger:hover::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30px;
-  height: 3px;
-  background: #409eff;
-  transition: width 0.3s;
+  color: #409eff !important;
+  background-color: transparent !important;
 }
 
 /* --- 用户触发器样式 --- */
@@ -330,5 +320,10 @@ const logout = async () => {
 *:focus {
   outline: none !important;
   box-shadow: none !important;
+}
+
+:root {
+  --el-color-primary-light-8: transparent;
+  --el-color-primary-light-9: transparent;
 }
 </style>
