@@ -1,5 +1,11 @@
 import axios from 'axios'
-import { IS_LOGIN_SESSION_KEY, LOGIN_EXPIRED, DOMAIN_NAME, LOCALHOST } from '@/utils/constants'
+import {
+  IS_LOGIN_SESSION_KEY,
+  LOGIN_EXPIRED,
+  DOMAIN_NAME,
+  LOCALHOST,
+  DEV_URL,
+} from '@/utils/constants'
 import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
@@ -38,7 +44,7 @@ const retryQueue = {
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: `${LOCALHOST}`,
+  baseURL: `${DEV_URL}`,
   timeout: 600000,
   validateStatus: (status) => status >= 200 && status < 400,
 })

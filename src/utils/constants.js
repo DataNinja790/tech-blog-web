@@ -6,6 +6,8 @@ export const LOGIN_TYPE = {
 
 export const DOMAIN_NAME = 'https://a4689c35.xq0.cn'
 
+export const DEV_URL = 'http://blog-server-java:8080'
+
 export const LOCALHOST = 'http://localhost:5173'
 
 export const ERROR_SYSTEM = '系统开了一下差，请稍后重试'
