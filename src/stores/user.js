@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import avatarImg from '@/assets/default-avatar.jpg'
 import { refreshAccessTokenApi, logoutApi } from '@/api/login'
 import { getUserLikeListApi, getUserCollectListApi } from '@/api/blog'
-import { th } from 'element-plus/es/locales.mjs'
 
 export const useUserStore = defineStore('user', {
   // 全局状态
@@ -61,15 +60,20 @@ export const useUserStore = defineStore('user', {
       const result = await refreshAccessTokenApi()
       const user = result.data
       if (user) {
-        this.nickname = user.nickname
-        this.avatar = user.avatar
-        this.role = user.role
-        this.accessToken = user.accessToken
-        this.updateLikeList()
-        this.updateCollectList()
+        this.setUserInfo(user)
       } else {
         this.logout()
       }
+    },
+
+    // 设置用户信息
+    setUserInfo(userInfo) {
+      this.nickname = userInfo.nickname
+      this.avatar = userInfo.avatar
+      this.role = userInfo.role
+      this.accessToken = userInfo.accessToken
+      this.updateLikeList()
+      this.updateCollectList()
     },
 
     // 判断用户是否点赞了某篇博客

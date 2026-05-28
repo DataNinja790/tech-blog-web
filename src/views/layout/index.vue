@@ -62,12 +62,12 @@ const logout = async () => {
                 <span>...</span>
               </div>
               <template #dropdown>
-                <el-dropdown class="custom-dropdown-menu">
+                <el-dropdown-menu class="custom-dropdown-menu">
                   <el-dropdown-item v-for="item in moreMenus" :key="item.index" :index="item.index"
                     :class="{ 'is-active': $route.path === item.index }" @click="router.push(item.index)">
                     {{ item.title }}
                   </el-dropdown-item>
-                </el-dropdown>
+                </el-dropdown-menu>
               </template>
             </el-dropdown>
           </el-menu>
@@ -110,6 +110,7 @@ const logout = async () => {
   </div>
 </template>
 
+<!-- 局部的作用域样式，处理布局和静态元素 -->
 <style scoped>
 /* --- 基础布局 --- */
 .common-layout {
@@ -131,9 +132,7 @@ const logout = async () => {
 
 .el-main {
   background-color: #f5f7fa;
-  /* 确保与 el-header 相同 */
   padding: 20px;
-  /* 适当增加内边距 */
 }
 
 /* --- 左侧 Logo --- */
@@ -156,7 +155,7 @@ const logout = async () => {
   background-color: transparent !important;
 }
 
-/* --- 核心样式修复：去除默认长下划线 --- */
+/* --- 核心样式修复：顶部导航的下划线特效（保留不变） --- */
 :deep(.el-menu-item.is-active) {
   border-bottom: none !important;
 }
@@ -215,50 +214,6 @@ const logout = async () => {
   cursor: pointer;
 }
 
-/* --- 下拉菜单样式 --- */
-:deep(.custom-dropdown-menu) {
-  padding: 10px 0;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  min-width: 120px;
-}
-
-:deep(.custom-dropdown-menu .el-dropdown-menu__item) {
-  font-size: 14px;
-  height: 40px;
-  line-height: 40px;
-  padding: 0 20px;
-  position: relative;
-  background-color: transparent !important;
-  color: #333 !important;
-}
-
-/* 悬停状态：无背景色，文字变蓝 */
-:deep(.custom-dropdown-menu .el-dropdown-menu__item:hover) {
-  background-color: transparent !important;
-  color: #409eff !important;
-}
-
-/* 激活状态：无背景色，文字变蓝 */
-:deep(.custom-dropdown-menu .el-dropdown-menu__item.is-active) {
-  background-color: transparent !important;
-  color: #409eff !important;
-}
-
-/* 悬停和激活状态的下划线效果 */
-:deep(.custom-dropdown-menu .el-dropdown-menu__item:hover)::after,
-:deep(.custom-dropdown-menu .el-dropdown-menu__item.is-active)::after {
-  content: '';
-  position: absolute;
-  bottom: 5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30px;
-  height: 2px;
-  background-color: #409eff;
-}
-
 /* --- 右侧用户信息 --- */
 .user-info {
   justify-self: end;
@@ -296,34 +251,75 @@ const logout = async () => {
   font-weight: 500;
 }
 
-/* 下拉菜单项悬停效果 */
-:deep(.custom-dropdown-menu .el-dropdown-menu__item i) {
-  margin-right: 8px;
-  color: #909399;
-}
-
-/* 退出登录项特殊样式 */
-.logout-item {
-  color: #f56c6c !important;
-}
-
-.logout-item:hover {
-  color: #f56c6c !important;
-  background-color: #fdf6ec !important;
-}
-
-:deep(.logout-item i) {
-  color: #f56c6c !important;
-}
-
 /* 全局移除所有元素的默认聚焦轮廓 */
 *:focus {
   outline: none !important;
   box-shadow: none !important;
 }
+</style>
 
-:root {
-  --el-color-primary-light-8: transparent;
-  --el-color-primary-light-9: transparent;
+<!-- 全局样式：因为 Element Plus 的 dropdown 会挂载到 body 上，所以必须脱离 scoped -->
+<style>
+/* --- 下拉菜单容器样式（极限缩小体积） --- */
+.custom-dropdown-menu {
+  padding: 4px 0 !important;
+  border: 1px solid #e4e7ed !important;
+  border-radius: 6px !important;
+  /* 圆角稍微改小一点，配合小体积 */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  min-width: 85px !important;
+  /* 进一步缩小最小宽度 */
+}
+
+/* --- 下拉菜单项基础样式（极限压缩高度、边距和字体） --- */
+.custom-dropdown-menu .el-dropdown-menu__item {
+  font-size: 13px !important;
+  /* 稍微缩小字体让比例协调 */
+  height: 32px !important;
+  /* 进一步减小高度 */
+  line-height: 32px !important;
+  padding: 0 12px !important;
+  /* 进一步减小两侧边距 */
+  position: relative;
+  background-color: transparent !important;
+  color: #333 !important;
+
+  /* 强制内容居中对齐 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* --- 彻底清除原版浅蓝色背景 --- */
+.custom-dropdown-menu .el-dropdown-menu__item:hover,
+.custom-dropdown-menu .el-dropdown-menu__item:focus,
+.custom-dropdown-menu .el-dropdown-menu__item.is-active {
+  background-color: transparent !important;
+  color: #409eff !important;
+}
+
+/* 图标样式 */
+.custom-dropdown-menu .el-dropdown-menu__item i {
+  margin-right: 4px;
+  /* 拉近图标和文字的距离 */
+  font-size: 14px;
+  /* 保证图标不要太小 */
+  color: #909399;
+}
+
+/* --- 退出登录项样式（无背景色） --- */
+.custom-dropdown-menu .logout-item {
+  color: #f56c6c !important;
+}
+
+.custom-dropdown-menu .logout-item:hover,
+.custom-dropdown-menu .logout-item:focus {
+  color: #f56c6c !important;
+  background-color: transparent !important;
+  /* 背景透明 */
+}
+
+.custom-dropdown-menu .logout-item i {
+  color: #f56c6c !important;
 }
 </style>

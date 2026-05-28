@@ -294,7 +294,7 @@ const getArticle = async () => {
 	try {
 		const res = await getArticleApi(articleId)
 		article.value = res.data
-		article.value.commentCount = 0;
+		article.value.commentCount = 0
 		if (!article.value.id) article.value.id = articleId
 		// 规范文章中的图片：移除宽高属性与内联宽高，添加响应式样式
 		if (article.value.content) {
@@ -343,9 +343,16 @@ const likeOrControllArticle = async (articleId, actionType) => {
 	}
 	const result = await likeOrControllArticleApi(actionInfo)
 	if (result.code == 200) {
-		successMessage("操作成功")
+		if (actionType === LIKE_TYPE) {
+			successMessage("点赞成功")
+		} else if (actionType === COLLECT_TYPE) {
+			successMessage("收藏成功")
+			await userStore.updateCollectList()
+		}
 		// 刷新文章详情以更新点赞/收藏状态
-		await getArticle()
+		const res = await getArticleApi(articleId)
+		article.value.likeCount = res.data.likeCount
+		article.value.collectCount = res.data.collectCount
 		// 同步用户的点赞/收藏列表，保证其它页面的状态一致
 		if (actionType === LIKE_TYPE) {
 			await userStore.updateLikeList()
@@ -365,6 +372,16 @@ const getUserComments = async () => {
 		commentUserList.value = result.data
 		console.log("用户评论列表：", commentUserList.value)
 	}
+}
+
+// 判断当前用户是否是该评论的作者
+const isEdite = (commentId) => {
+	return commentUserList.value.includes(commentId)
+}
+
+// 判断当前用户是否有权限删除该评论（作者本人或管理员）
+const isDelete = (commentId) => {
+	return commentUserList.value.includes(commentId) || userStore.isAdmin()
 }
 
 onMounted(async () => {
@@ -475,9 +492,10 @@ onMounted(async () => {
 							<div class="comment-actions">
 								<span class="time">{{ comment.fatherComment.publishTime }}</span>
 								<span class="reply-trigger" @click="toggleReplyBox(comment.fatherComment.id)">回复</span>
-								<span class="reply-trigger"
+								<span v-if="isEdite(comment.fatherComment.id)" class="reply-trigger"
 									@click="toggleEditBox(comment.fatherComment.id, comment.fatherComment.commentContent)">编辑</span>
-								<span class="reply-trigger" @click="deleteComment(comment.fatherComment.id)">删除</span>
+								<span v-if="isDelete(comment.fatherComment.id)" class="reply-trigger"
+									@click="deleteComment(comment.fatherComment.id)">删除</span>
 								<div v-if="comment.childComments && comment.childComments.length > 0"
 									class="reply-trigger" @click="unfoldChildComments(comment.fatherComment.id)">
 									展示{{ comment.childComments.length }}条回复
@@ -545,9 +563,10 @@ onMounted(async () => {
 								<div class="comment-actions">
 									<span class="time">{{ child.publishTime }}</span>
 									<span class="reply-trigger" @click="toggleReplyBox(child.id)">回复</span>
-									<span class="reply-trigger"
+									<span v-if="isEdite(child.id)" class="reply-trigger"
 										@click="toggleEditBox(child.id, child.commentContent)">编辑</span>
-									<span class="reply-trigger" @click="deleteComment(child.id)">删除</span>
+									<span v-if="isDelete(child.id)" class="reply-trigger"
+										@click="deleteComment(child.id)">删除</span>
 								</div>
 							</div>
 

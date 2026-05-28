@@ -39,15 +39,15 @@ export const publishArticleApi = async (articleForm) =>
 
 // 发布评论
 export const submitCommentApi = async (commentInfo) =>
-  await request.post('/api/article/action/comment', commentInfo)
+  await request.post('/api/comment', commentInfo)
 
 // 获取所有父评论
 export const getFatherCommentsApi = async (articleId) =>
-  await request.get(`/api/article/action/comments/father/${articleId}`)
+  await request.get(`/api/comment/father/${articleId}`)
 
 // 获取指定父评论的子评论列表
 export const getChildCommentsApi = async (articleId, fatherCommentIds) =>
-  await request.get('/api/article/action/comments/child', {
+  await request.get('/api/comment/child', {
     params: {
       articleId: articleId,
       fatherCommentIds: fatherCommentIds,
@@ -82,7 +82,7 @@ export const getTop5ArticleListApi = async () => await request.get('/api/article
 
 // 获取指定文章下指定用户的评论列表
 export const getUserCommentsApi = async (articleId) =>
-  await request.get('/api/article/action/comments/user', {
+  await request.get('/api/comment/user', {
     params: {
       articleId: articleId,
     },
@@ -91,11 +91,11 @@ export const getUserCommentsApi = async (articleId) =>
 
 // 修改评论内容
 export const updateCommentApi = async (commentId, content) =>
-  await request.post('/api/article/action/comment/update', {
+  await request.put('/api/comment', {
     commentId: commentId,
     newCommentContent: content,
   })
 
 // 删除评论
 export const deleteCommentApi = async (commentId) =>
-  await request.delete(`/api/article/action/comment/${commentId}`)
+  await request.delete(`/api/comment/${commentId}`)

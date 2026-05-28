@@ -1,7 +1,12 @@
+<template>
+  <div v-loading="loading" element-loading-text="正在登录中，请稍候..." class="loading-container">
+  </div>
+</template>
+
 <script setup>
 import { successMessage } from '@/utils/message';
 import { useUserStore } from '@/stores/user'
-import { loginGiteeApi } from '@/api/login'
+import { loginGiteeApi, loginGithubApi } from '@/api/login'
 import { useRoute } from 'vue-router';
 import { REDIRECT_URL } from '@/utils/constants';
 import { ref } from 'vue'
@@ -12,8 +17,15 @@ const route = useRoute();
 const loading = ref(true)
 
 try {
-  const result = await loginGiteeApi(route.query.code)
-  if (result.code === 200) {
+  const result = null
+  console.log(route)
+  if (route.query.state === 'gitee') {
+    result = await loginGiteeApi(route.query.code)
+  }
+  else if (route.query.state === 'github') {
+    result = await loginGithubApi(route.query.code)
+  }
+  if (result && result.code === 200) {
     // 将用户信息存储到 Pinia 中
     userStore.login(result.data)
   }
@@ -28,11 +40,6 @@ finally {
   successMessage('登录成功！')
 }
 </script>
-
-<template>
-  <div v-loading="loading" element-loading-text="正在登录中，请稍候..." class="loading-container">
-  </div>
-</template>
 
 <style scoped>
 .loading-container {

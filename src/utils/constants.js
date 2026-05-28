@@ -6,7 +6,7 @@ export const LOGIN_TYPE = {
 
 export const DOMAIN_NAME = 'https://a4689c35.xq0.cn'
 
-export const DEV_URL = 'http://blog-server-java:8080'
+export const DEV_URL = 'http://101.33.214.98:80'
 
 export const LOCALHOST = 'http://localhost:5173'
 

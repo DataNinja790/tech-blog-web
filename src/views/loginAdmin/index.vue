@@ -40,9 +40,11 @@ const login = async () => {
   const result = await loginAdminApi(loginForm)
   if (result.code === 200) {
     successMessage('登录成功')
+    userStore.setUserInfo(result.data)
     setTimeout(() => {
       // 登录成功后跳转
       router.go(-1)
+      console.log('登录成功，用户信息是：', userStore.toString())
     }, 500)
   }
   else {

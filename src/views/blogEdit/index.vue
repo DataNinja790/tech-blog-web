@@ -164,7 +164,7 @@ const quit = () => {
     router.push('blog/drafts')
   }).catch((action) => {
     if (!(action === 'close')) {
-      router.push('blog/drafts')
+      router.push('/blog/drafts')
     }
   })
 }

@@ -114,13 +114,20 @@ const likeOrControllArticle = async (articleId, actionType) => {
   }
   const result = await likeOrControllArticleApi(actionInfo)
   if (result.code == 200) {
-    successMessage("操作成功")
+    if (actionType === LIKE_TYPE) {
+      successMessage("点赞成功")
+    } else if (actionType === COLLECT_TYPE) {
+      successMessage("收藏成功")
+    }
     // 刷新文章列表
     await getArticlePageList()
-    // 获取用户点赞列表
-    await userStore.updateLikeList()
-    // 获取用户收藏列表
-    await userStore.updateCollectList()
+    if (actionType === LIKE_TYPE) {
+      // 获取用户点赞列表
+      await userStore.updateLikeList()
+    } else if (actionType === COLLECT_TYPE) {
+      // 获取用户收藏列表
+      await userStore.updateCollectList()
+    }
   }
 }
 
