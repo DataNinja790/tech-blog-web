@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import avatarImg from '@/assets/default-avatar.jpg'
 import { refreshAccessTokenApi, logoutApi } from '@/api/login'
 import { getUserLikeListApi, getUserCollectListApi } from '@/api/blog'
 
@@ -7,7 +6,7 @@ export const useUserStore = defineStore('user', {
   // 全局状态
   state: () => ({
     nickname: '',
-    avatar: avatarImg,
+    avatar: '',
     role: '',
     accessToken: '',
     likeList: [], // 用户点赞的博客列表

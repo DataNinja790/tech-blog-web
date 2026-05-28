@@ -32,23 +32,30 @@ const userStore = useUserStore()
 const loading = ref(false)
 const router = useRouter()
 const login = async () => {
-  // 先触发表单校验
-  const valid = await formRef.value.validate()
-  if (!valid) return
-  loading.value = true
-  userStore.logout()
-  const result = await loginAdminApi(loginForm)
-  if (result.code === 200) {
-    successMessage('登录成功')
-    userStore.setUserInfo(result.data)
-    setTimeout(() => {
-      // 登录成功后跳转
-      router.go(-1)
-      console.log('登录成功，用户信息是：', userStore.toString())
-    }, 500)
-  }
-  else {
+  try {
+    // 先触发表单校验
+    const valid = await formRef.value.validate()
+    if (!valid) return
+    loading.value = true
+    userStore.logout()
+    const result = await loginAdminApi(loginForm)
+    if (result.code === 200) {
+      successMessage('登录成功')
+      userStore.setUserInfo(result.data)
+      setTimeout(() => {
+        // 登录成功后跳转
+        router.go(-1)
+        console.log('登录成功，用户信息是：', userStore.toString())
+      }, 500)
+    }
+    else {
+      errorMessage(result.msg)
+    }
+  } catch (error) {
     errorMessage(result.msg)
+  }
+  finally {
+    loading.value = false
   }
 }
 </script>

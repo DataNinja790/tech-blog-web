@@ -86,7 +86,7 @@ request.interceptors.response.use(
     // 处理服务器响应异常
     if (error.response) {
       // 未登录或登录失效，需要刷新token并重发请求
-      if (error.response.status === 401) {
+      if (error.response.status === 401 && !error.config.url.startsWith('/api/login')) {
         try {
           if (!userStore.isLogin()) {
             console.log('refresh', error.config)
