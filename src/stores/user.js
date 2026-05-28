@@ -36,7 +36,7 @@ export const useUserStore = defineStore('user', {
     },
 
     isAdmin() {
-      return this.role == 'ADMIN'
+      return this.role === 'ADMIN'
     },
 
     getAccessToken() {
@@ -46,7 +46,7 @@ export const useUserStore = defineStore('user', {
     // 退出登录
     async logout() {
       this.nickname = ''
-      this.avatar = avatarImg
+      this.avatar = ''
       this.role = ''
       this.accessToken = ''
       this.likeList = []

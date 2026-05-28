@@ -5,7 +5,8 @@ import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { listAllTagsApi, generateArticleApi } from '@/api/blog'
-import { Search } from '@element-plus/icons-vue'
+import { addTagApi, updateTagApi, deleteTagApi } from '@/api/tag'
+import { Search, Plus } from '@element-plus/icons-vue'
 import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LIKE_TYPE, COLLECT_TYPE } from '@/utils/constants'
 import { getArticlePageListApi, likeOrControllArticleApi, deleteArticleApi } from '@/api/blog'
@@ -32,6 +33,78 @@ const query = ref({
 
 // 总条数
 const total = ref(0);
+
+// 控制弹窗的显示隐藏
+const tagDialogVisible = ref(false)
+// 记录当前被右键点击的标签信息
+const currentEditTag = ref(null)
+
+// 添加标签的输入框内容
+const newTagName = ref('')
+// 添加标签的弹窗的显示隐藏
+const addTagDialogVisible = ref(false)
+
+// 监听标签的右键点击事件
+const onTagRightClick = (tag) => {
+  console.log("权限：", userStore.isAdmin())
+  if (!userStore.isAdmin()) {
+    // 非管理员不响应右键点击事件
+    return
+  }
+  // 深拷贝一份数据，防止直接修改影响原列表
+  currentEditTag.value = { ...tag }
+  // 打开弹窗
+  tagDialogVisible.value = true
+}
+
+// 点击弹窗里的删除按钮
+const handleTagDelete = async () => {
+  if (!userStore.isAdmin()) {
+    return;
+  }
+  // 这里暂时只做打印，后续你可以接真实的删除API
+  const result = await deleteTagApi(currentEditTag.value.id)
+  if (result.code === 200) {
+    successMessage('标签删除成功')
+    tagDialogVisible.value = false
+  } else {
+    errorMessage(result.msg)
+  }
+  // 重新获取标签列表
+  listAllTags()
+}
+
+// 点击弹窗里的修改按钮
+const handleTagUpdate = async () => {
+  if (!userStore.isAdmin()) {
+    return;
+  }
+  // 这里暂时只做打印，后续你可以接真实的修改API
+  const result = await updateTagApi(currentEditTag.value)
+  if (result.code === 200) {
+    successMessage('标签修改成功')
+    tagDialogVisible.value = false
+    currentEditTag.value = null
+  } else {
+    errorMessage(result.msg)
+  }
+  // 重新获取标签列表
+  listAllTags()
+}
+
+// 添加标签
+const addTag = async () => {
+  const result = await addTagApi(newTagName.value)
+  if (result.code === 200) {
+    successMessage('标签添加成功')
+    newTagName.value = ''
+    // 重新获取标签列表
+    listAllTags()
+    addTagDialogVisible.value = false
+  } else {
+    errorMessage(result.msg)
+  }
+}
 
 // 获取所有标签
 const listAllTags = async () => {
@@ -178,6 +251,31 @@ restaurants.value = loadAll()
 </script>
 
 <template>
+  <!-- 标签管理弹窗 -->
+  <el-dialog v-model="tagDialogVisible" title="标签管理" width="400px">
+    <div style="margin-top: 10px;">
+      <el-input v-model="currentEditTag.tagName" placeholder="请输入标签名称" />
+    </div>
+    <template #footer>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; width: 100%;">
+        <el-button type="danger" @click="handleTagDelete">删除</el-button>
+        <el-button type="primary" @click="handleTagUpdate">修改</el-button>
+      </div>
+    </template>
+  </el-dialog>
+
+  <!-- 新增标签弹窗 -->
+  <el-dialog v-model="addTagDialogVisible" title="添加标签" width="400px">
+    <div style="margin-top: 10px;">
+      <el-input v-model="newTagName" placeholder="请输入标签名称" />
+    </div>
+    <template #footer>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; width: 100%;">
+        <el-button type="primary" @click="addTag">确定</el-button>
+      </div>
+    </template>
+  </el-dialog>
+
   <div class="main-content">
     <!-- 左侧栏 -->
     <div class="left-column">
@@ -190,16 +288,24 @@ restaurants.value = loadAll()
           <el-button :icon="Search" circle @click="getArticlePageList" />
         </div>
       </div>
-      <!-- 标签区域 -->
+      <!-- 标签选择区域 -->
       <div class="tags-group">
-        <el-text class="mx-1">标签</el-text>
+        <div
+          style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 5px;">
+          <!-- 标题文字：自然居中 -->
+          <el-text class="mx-1">标签</el-text>
+          <!-- 加号按钮：绝对定位，吸附到最右侧 -->
+          <el-button v-if="userStore.isAdmin()" type="primary" link :icon="Plus" @click="addTagDialogVisible = true"
+            title="添加标签" style="position: absolute; right: 0;"></el-button>
+        </div>
         <div class="tag-list">
           <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" :checked="v.isChecked" type="success"
-            @change="onChange(index)">
+            @change="onChange(index)" @contextmenu.prevent="onTagRightClick(v)">
             {{ v.tagName }}
           </el-check-tag>
         </div>
       </div>
+
     </div>
     <!-- 分割线 -->
     <div class="divider"></div>

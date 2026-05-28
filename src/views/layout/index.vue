@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
 import { useRouter } from 'vue-router'
-import { successMessage, errorMessage } from '@/utils/message'
+import { successMessage } from '@/utils/message'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -14,6 +14,7 @@ const allMenus = [
   { title: '博客', index: '/blog' },
   { title: '留言', index: '/messageBoard' },
   { title: '草稿箱', index: '/blog/drafts' },
+
 ]
 
 // 过滤可见菜单（处理登录权限等）
