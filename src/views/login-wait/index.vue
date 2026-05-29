@@ -17,7 +17,7 @@ const route = useRoute();
 const loading = ref(true)
 
 try {
-  const result = null
+  let result = null
   console.log(route)
   if (route.query.state === 'gitee') {
     result = await loginGiteeApi(route.query.code)

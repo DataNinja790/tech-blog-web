@@ -146,6 +146,7 @@ const getChildComments = async () => {
 			article.value.commentCount = commentCount
 			return
 		}
+		commentCount = fatherCommentIds.length
 		for (let i = 0; i < commentList.value.length; i++) {
 			if (result.data[commentList.value[i].fatherComment.id]) {
 				commentList.value[i].childComments = result.data[commentList.value[i].fatherComment.id] || []
@@ -281,6 +282,7 @@ const deleteComment = async (commentId) => {
 const unfoldChildComments = async (fatherCommentId) => {
 	// 刷新子评论列表
 	await getChildComments()
+	// 将当前的父评论设置为展开子评论状态
 	for (let i = 0; i < commentList.value.length; i++) {
 		if (commentList.value[i].fatherComment.id === fatherCommentId) {
 			commentList.value[i].childCommentsVisible = !commentList.value[i].childCommentsVisible
