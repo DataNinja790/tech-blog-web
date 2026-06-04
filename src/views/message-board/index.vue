@@ -29,12 +29,12 @@ const addMessage = async () => {
       const result = await publishMessageApi(newMessage.value)
       if (result.code == 200) {
         successMessage('留言发布成功')
+        newMessage.value = ''
       }
       else {
         errorMessage(result.msg || '留言发布失败')
       }
       await listAllMessage()
-      newMessage.value = ''
     }
   }
   finally {

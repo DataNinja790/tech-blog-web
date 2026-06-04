@@ -10,10 +10,15 @@ import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
+import { verifyGpuChallenge, solveGpuChallenge } from '@/utils/security'
+import { getChallenge } from '@/api/security'
 import qs from 'qs' // 需要安装 qs 库: npm install qs
 
 // 是否刷新中
 let isRefreshing = false
+
+const serviceUrl = LOCALHOST
+
 // 重发请求的队列
 const retryQueue = {
   queue: [],
@@ -44,10 +49,21 @@ const retryQueue = {
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: `${LOCALHOST}`,
+  baseURL: `${serviceUrl}`,
   timeout: 600000,
   validateStatus: (status) => status >= 200 && status < 400,
 })
+
+const baseRequest = axios.create({
+  baseURL: `${serviceUrl}`,
+  timeout: 600000,
+  validateStatus: (status) => status >= 200 && status < 400,
+})
+
+baseRequest.interceptors.response.use((response) => {
+  return response.data
+})
+
 request.defaults.withCredentials = true
 // 配置 Axios 使用 qs 库进行参数序列化，并关闭数组的 [] 格式
 request.defaults.paramsSerializer = (params) => {
@@ -55,12 +71,20 @@ request.defaults.paramsSerializer = (params) => {
 }
 
 // 请求拦截器，添加accessToken
-request.interceptors.request.use((config) => {
+request.interceptors.request.use(async (config) => {
   const userStore = useUserStore()
   if (userStore.isLogin()) {
     const accessToken = userStore.getAccessToken()
     config.headers.Authorization = `Bearer ${accessToken}`
   }
+  const result = await getChallenge()
+  console.log('题目是：', result)
+  const pass = solveGpuChallenge(result.data.seed, result.data.difficulty)
+  console.log('解密结果是：', pass)
+  config.headers['x-nonce-x'] = pass.nonceX
+  config.headers['x-nonce-y'] = pass.nonceY
+  config.headers['x-seed'] = result.data.seed
+  config.headers['x-tcpinfo-rtt'] = 0
   return config
 })
 
@@ -145,3 +169,4 @@ request.interceptors.response.use(
 )
 
 export default request
+export { baseRequest }

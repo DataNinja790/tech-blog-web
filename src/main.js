@@ -8,6 +8,7 @@ import 'element-plus/theme-chalk/display.css'
 import { useUserStore } from '@/stores/user'
 import { IS_LOGIN_SESSION_KEY } from '@/utils/constants'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import { verifyGpuChallenge } from '@/utils/security'
 
 const app = createApp(App)
 
