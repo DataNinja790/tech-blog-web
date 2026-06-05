@@ -177,12 +177,12 @@ const submitComment = async () => {
 			await getChildComments()
 			// 获取用户评论列表
 			await getUserComments(articleId)
+			commentContent.value = ''
 		} else {
 			errorMessage(result.msg || "评论发布失败")
 		}
 		// 发表评论成功后，重置状态
 		activeReplyId.value = null
-		commentContent.value = ''
 	}
 	finally {
 		publishLoading.value = false
@@ -215,13 +215,13 @@ const submitReply = async (fatherCommentId, replyCommentId) => {
 			await getChildComments()
 			// 获取用户评论列表
 			await getUserComments(articleId)
+			commentContent.value = ''
 			successMessage("回复发布成功")
 		} else {
 			errorMessage(result.msg || "回复发布失败")
 		}
 		// 发表评论后，重置状态
 		activeReplyId.value = null
-		commentContent.value = ''
 	}
 	finally {
 		replyLoading.value = false

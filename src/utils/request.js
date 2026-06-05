@@ -10,14 +10,14 @@ import { errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, LOGIN_REQUIRED } from '@/utils/constants'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
-import { verifyGpuChallenge, solveGpuChallenge } from '@/utils/security'
+import { solveGpuChallenge } from '@/utils/security'
 import { getChallenge } from '@/api/security'
 import qs from 'qs' // 需要安装 qs 库: npm install qs
 
 // 是否刷新中
 let isRefreshing = false
 
-const serviceUrl = LOCALHOST
+const serviceUrl = DEV_URL
 
 // 重发请求的队列
 const retryQueue = {

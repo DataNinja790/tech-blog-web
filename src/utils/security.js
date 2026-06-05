@@ -60,42 +60,6 @@ export function solveGpuChallenge(seedStr, difficulty = 8) {
   // 万一这 26 万个点都没中，帧数加一，等下一帧（16ms后）继续撞
   //await new Promise((resolve) => requestAnimationFrame(resolve))
 }
-
-export function verifyGpuChallenge(url) {
-  const nonceX = 332
-  const nonceY = 3
-  const dynamicSeed = 'K'
-  const FNV_prime = 16777619
-  const FNV_offset_basis = 2166136261
-  let seedNumeric = 2166136261 >>> 0
-  for (let i = 0; i < dynamicSeed.length; i++) {
-    seedNumeric ^= dynamicSeed.charCodeAt(i)
-    seedNumeric = Math.imul(seedNumeric, 16777619) >>> 0
-  }
-  console.log(
-    `验证挑战，种子: ${dynamicSeed}, 数字种子: ${seedNumeric}, 坐标: (${nonceX}, ${nonceY})`,
-  )
-  let hash = FNV_offset_basis
-  console.log(`初始哈希: ${hash}`)
-  hash ^= seedNumeric
-  hash = Math.imul(hash, FNV_prime) >>> 0
-  hash ^= nonceX
-  hash = Math.imul(hash, FNV_prime) >>> 0
-  hash ^= nonceY
-  hash = Math.imul(hash, FNV_prime) >>> 0
-  console.log(`简单计算的哈希: ${hash}`)
-
-  // 注入大算力：原地空转 10,000 次消耗算力（GPU轻轻松松，CPU直接卡死）
-  for (let i = 0; i < 10000; i++) {
-    hash ^= i
-    hash = Math.imul(hash, FNV_prime) >>> 0
-  }
-  console.log(`最终哈希: ${hash}`)
-  // 验证低位是否满足连续的 0
-  const mask = (1 << 8) - 1
-  console.log(`验证结果: ${(hash & mask) === 0 ? '成功' : '失败'}`)
-}
-
 const initialDifficulty = () => {
   if (glt) return glt
   console.log('初始化 WebGL 算力矩阵')
