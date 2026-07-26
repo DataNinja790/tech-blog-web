@@ -14,7 +14,6 @@ const allMenus = [
   { title: '博客', index: '/blog' },
   { title: '留言', index: '/messageBoard' },
   { title: '草稿箱', index: '/blog/drafts' },
-
 ]
 
 // 过滤可见菜单（处理登录权限等）
@@ -60,7 +59,7 @@ const logout = async () => {
             <!-- 如果有剩余菜单，显示“更多” -->
             <el-dropdown v-if="moreMenus.length > 0" trigger="hover" placement="bottom-end">
               <div class="more-trigger">
-                <span>...</span>
+                <span>☰</span>
               </div>
               <template #dropdown>
                 <el-dropdown-menu class="custom-dropdown-menu">
@@ -107,12 +106,59 @@ const logout = async () => {
       <el-main>
         <router-view></router-view>
       </el-main>
+      <div class="footer-wrapper">
+        <el-divider />
+        <footer class="footer-info">
+          ICP备案号：
+          <a href="https://beian.miit.gov.cn/" target="_blank">
+            粤ICP备2026072960号
+          </a>
+        </footer>
+      </div>
     </el-container>
   </div>
 </template>
 
 <!-- 局部的作用域样式，处理布局和静态元素 -->
 <style scoped>
+/* 调整分割线长度 */
+.el-divider {
+  margin: 10px auto !important;
+  /* 使用 auto 实现水平居中 */
+  width: 70%;
+}
+
+.el-main {
+  background-color: #f5f7fa;
+  padding: 20px;
+}
+
+/* 底部容器背景色与页面一致 */
+.footer-wrapper {
+  background-color: #f5f7fa;
+  padding-bottom: 20px;
+}
+
+/* 确保 footer 内容居中且无多余白色块 */
+.footer-info {
+  background-color: #f5f7fa;
+  text-align: center;
+  font-size: 13px;
+  color: #909399;
+}
+
+.footer-info a {
+  text-decoration: none;
+  color: #909399;
+}
+
+.footer-info a:hover {
+  color: #409eff;
+  /* 鼠标悬停变为蓝色 */
+  text-decoration: underline;
+  /* 加上下划线增加交互提示 */
+}
+
 /* --- 基础布局 --- */
 .common-layout {
   height: 100vh;
@@ -129,11 +175,6 @@ const logout = async () => {
   position: relative;
   z-index: 100;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
-}
-
-.el-main {
-  background-color: #f5f7fa;
-  padding: 20px;
 }
 
 /* --- 左侧 Logo --- */
@@ -257,35 +298,101 @@ const logout = async () => {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* ================= 移动端适配样式 (<= 768px) ================= */
+@media (max-width: 768px) {
+  .el-header {
+    padding: 0 12px;
+    /* 减小页头左右边距，充分利用屏幕宽度 */
+    display: flex;
+    /* 切为 flex 弹性布局 */
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    font-size: 16px;
+    /* 略微缩小 Logo */
+    white-space: nowrap;
+  }
+
+  .nav-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* 缩小菜单项间距与字号 */
+  :deep(.el-menu-item) {
+    padding: 0 8px !important;
+    font-size: 13px !important;
+  }
+
+  :deep(.el-menu-item.is-active)::after,
+  :deep(.el-menu-item:hover)::after {
+    width: 20px;
+    /* 移动端下划线同步变短 */
+  }
+
+  .more-trigger {
+    padding: 0 8px !important;
+    font-size: 13px;
+  }
+
+  /* 隐藏用户名仅保留头像，大幅节省空间 */
+  .user-name {
+    display: none;
+  }
+
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .el-main {
+    padding: 10px;
+    /* 缩小页面主体边距 */
+  }
+
+  .el-divider {
+    width: 90% !important;
+    /* 移动端分割线宽度增加 */
+  }
+}
 </style>
 
 <!-- 全局样式：因为 Element Plus 的 dropdown 会挂载到 body 上，所以必须脱离 scoped -->
 <style>
-/* --- 下拉菜单容器样式（极限缩小体积） --- */
+/* --- 彻底清除 Element Plus 生成的最外层浮层 (popper) 的外框、阴影与小三角箭头 --- */
+.el-dropdown__popper.el-popper {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.el-dropdown__popper.el-popper .el-popper__arrow {
+  display: none !important;
+}
+
+/* --- 下拉菜单容器样式（精简单层外观） --- */
 .custom-dropdown-menu {
   padding: 4px 0 !important;
   border: 1px solid #e4e7ed !important;
   border-radius: 6px !important;
-  /* 圆角稍微改小一点，配合小体积 */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  background-color: #ffffff !important;
   min-width: 85px !important;
-  /* 进一步缩小最小宽度 */
 }
 
-/* --- 下拉菜单项基础样式（极限压缩高度、边距和字体） --- */
+/* --- 下拉菜单项基础样式 --- */
 .custom-dropdown-menu .el-dropdown-menu__item {
   font-size: 13px !important;
-  /* 稍微缩小字体让比例协调 */
   height: 32px !important;
-  /* 进一步减小高度 */
   line-height: 32px !important;
   padding: 0 12px !important;
-  /* 进一步减小两侧边距 */
   position: relative;
   background-color: transparent !important;
   color: #333 !important;
-
-  /* 强制内容居中对齐 */
   display: flex;
   justify-content: center;
   align-items: center;
@@ -302,9 +409,7 @@ const logout = async () => {
 /* 图标样式 */
 .custom-dropdown-menu .el-dropdown-menu__item i {
   margin-right: 4px;
-  /* 拉近图标和文字的距离 */
   font-size: 14px;
-  /* 保证图标不要太小 */
   color: #909399;
 }
 
@@ -317,7 +422,6 @@ const logout = async () => {
 .custom-dropdown-menu .logout-item:focus {
   color: #f56c6c !important;
   background-color: transparent !important;
-  /* 背景透明 */
 }
 
 .custom-dropdown-menu .logout-item i {

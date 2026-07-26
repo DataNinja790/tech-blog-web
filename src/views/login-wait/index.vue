@@ -6,7 +6,7 @@
 <script setup>
 import { successMessage } from '@/utils/message';
 import { useUserStore } from '@/stores/user'
-import { loginGiteeApi, loginGithubApi } from '@/api/login'
+import { loginGiteeApi, loginGithubApi, loginQQApi } from '@/api/login'
 import { useRoute } from 'vue-router';
 import { REDIRECT_URL } from '@/utils/constants';
 import { ref } from 'vue'
@@ -24,6 +24,9 @@ try {
   }
   else if (route.query.state === 'github') {
     result = await loginGithubApi(route.query.code)
+  }
+  else if (route.query.state === 'qq') {
+    result = await loginQQApi(route.query.code)
   }
   if (result && result.code === 200) {
     // 将用户信息存储到 Pinia 中

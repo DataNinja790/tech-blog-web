@@ -90,6 +90,13 @@ listAllMessage()
         </div>
       </div>
     </div>
+    <el-backtop :right="40" :bottom="40" :visibility-height="200">
+      <div class="backtop-style">
+        <el-icon>
+          <ArrowUp />
+        </el-icon>
+      </div>
+    </el-backtop>
   </div>
 </template>
 
@@ -187,5 +194,19 @@ textarea {
 
 .delete-btn:hover {
   background-color: #c0392b;
+}
+
+/* 返回顶部组件样式 */
+.backtop-style {
+  height: 100%;
+  width: 100%;
+  background-color: var(--el-bg-color-overlay);
+  box-shadow: var(--el-box-shadow-lighter);
+  border-radius: 50%;
+  color: var(--el-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
 }
 </style>

@@ -73,7 +73,7 @@ const login = async () => {
           <el-form-item label="密码" prop="password">
             <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" show-password />
           </el-form-item>
-          <el-form-item>
+          <el-form-item class="button-item">
             <el-button type="primary" class="login-button" @click="login" :loading="loading">登录</el-button>
           </el-form-item>
         </el-form>
@@ -90,6 +90,7 @@ const login = async () => {
   min-height: 100vh;
   background-color: #f5f7fa;
   padding: 20px;
+  box-sizing: border-box;
 }
 
 .login-card {
@@ -100,6 +101,9 @@ const login = async () => {
   width: 100%;
   max-width: 420px;
   text-align: center;
+  box-sizing: border-box;
+  /* 登录框整体向上平移，打破机械的绝对垂直居中 */
+  transform: translateY(-40px);
 }
 
 .login-title {
@@ -117,5 +121,56 @@ const login = async () => {
   width: 100%;
   padding: 12px 20px;
   font-size: 16px;
+}
+
+/* 清除 PC 端按钮左侧默认的 80px 偏移，使其完美居中对齐 */
+:deep(.button-item .el-form-item__content) {
+  margin-left: 0 !important;
+}
+
+/* ================= 移动端适配 (<= 480px) ================= */
+@media (max-width: 480px) {
+  .login-container {
+    padding: 12px;
+    /* 减小外层边距 */
+  }
+
+  .login-card {
+    padding: 24px 16px 20px;
+    /* 减小内边距，大大减少左右白边 */
+    border-radius: 12px;
+    /* 移动端屏幕较短，微调上移距离防止顶部贴边 */
+    transform: translateY(-25px);
+  }
+
+  .login-title {
+    font-size: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* 切换标签为顶部对齐，防止挤压输入框空间 */
+  :deep(.el-form-item) {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  :deep(.el-form-item__label) {
+    width: auto !important;
+    justify-content: flex-start;
+    margin-bottom: 6px;
+    height: auto;
+    line-height: 1.2;
+  }
+
+  :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .login-button {
+    height: 40px;
+    font-size: 15px;
+  }
 }
 </style>

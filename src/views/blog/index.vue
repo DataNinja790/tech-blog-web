@@ -1,6 +1,6 @@
 <script setup>
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
@@ -120,6 +120,7 @@ const listAllTags = async () => {
   } else {
     errorMessage(ERROR_SYSTEM)
   }
+  return result
 }
 
 // 选择标签时触发的方法（点了哪一个标签就把那个标签的选中状态调反）
@@ -146,6 +147,7 @@ const getArticlePageList = async () => {
   } else {
     errorMessage(result.msg)
   }
+  return result
 }
 
 // 搜索建议方法，是element-ui的autocomplete组件要求的格式
@@ -165,9 +167,9 @@ const createFilter = (queryString) => {
 const loadAll = () => {
   return [
     { value: 'vue', link: 'https://github.com/vuejs/vue' },
-    { value: 'element', link: 'https://github.com/ElemeFE/element' },
-    { value: 'cooking', link: 'https://github.com/ElemeFE/cooking' },
-    { value: 'mint-ui', link: 'https://github.com/ElemeFE/mint-ui' },
+    { value: 'element', link: 'https://github.com/vuejs/element' },
+    { value: 'cooking', link: 'https://github.com/vuejs/cooking' },
+    { value: 'mint-ui', link: 'https://github.com/vuejs/mint-ui' },
     { value: 'vuex', link: 'https://github.com/vuejs/vuex' },
     { value: 'vue-router', link: 'https://github.com/vuejs/vue-router' },
     { value: 'babel', link: 'https://github.com/babel/babel' },
@@ -231,23 +233,26 @@ const handleDelete = async (articleId) => {
     const result = await deleteArticleApi(articleId);
     if (result.code === 200) {
       successMessage('文章删除成功');
-      getArticlePageList();
+      await getArticlePageList();
     } else {
       errorMessage(result.msg);
     }
   }).catch()
 }
 
-// 获取文章列表
-getArticlePageList()
-// 获取所有标签
-listAllTags()
-// 获取用户点赞列表
-userStore.updateLikeList()
-// 获取用户收藏列表
-userStore.updateCollectList()
-// 加载搜索字条建议
-restaurants.value = loadAll()
+
+onMounted(async () => {
+  // 获取文章列表
+  await getArticlePageList()
+  // 获取所有标签
+  await listAllTags()
+  // 获取用户点赞列表
+  userStore.updateLikeList()
+  // 获取用户收藏列表
+  userStore.updateCollectList()
+  // 加载搜索字条建议
+  restaurants.value = loadAll()
+});
 </script>
 
 <template>
@@ -277,7 +282,7 @@ restaurants.value = loadAll()
   </el-dialog>
 
   <div class="main-content">
-    <!-- 左侧栏 -->
+    <!-- 左侧栏：添加 class 用于移动端隐藏 -->
     <div class="left-column">
       <!-- 搜索区域 -->
       <div class="search-group">
@@ -387,21 +392,6 @@ restaurants.value = loadAll()
       <div v-if="articleList?.length === 0" class="empty-state">暂无文章</div>
     </div>
   </div>
-  <el-backtop :right="30" :bottom="30">
-    <template #default>
-      <div class="backtop-icon" aria-hidden="true">
-        <svg t="1776598461661" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
-          p-id="7385" width="256" height="256">
-          <path
-            d="M576.00000001 512l-128.00000002 0L448 970.68799999A53.312 53.312 0 0 0 501.312 1024l21.376 0A53.312 53.312 0 0 0 576 970.68799999L576.00000001 512z"
-            fill="#333303" p-id="7386"></path>
-          <path
-            d="M781.824 430.72l-220.8-358.08a53.312 53.312 0 0 0-90.432-0.576l-226.752 358.08A53.312 53.312 0 0 0 288.896 512L736.44799999 512a53.312 53.312 0 0 0 45.44000002-81.28z"
-            fill="#333303" p-id="7387"></path>
-        </svg>
-      </div>
-    </template>
-  </el-backtop>
 </template>
 
 <style scoped>
@@ -411,9 +401,7 @@ restaurants.value = loadAll()
   bottom: 5px;
   right: 28px;
   z-index: 10;
-  /* 确保在其他内容之上 */
   opacity: 1;
-  /* 默认隐藏，鼠标悬停时显示 */
   transition: opacity 0.2s ease;
 }
 
@@ -423,15 +411,8 @@ restaurants.value = loadAll()
   bottom: 5px;
   right: 5px;
   z-index: 10;
-  /* 确保在其他内容之上 */
   opacity: 1;
-  /* 默认隐藏，鼠标悬停时显示 */
   transition: opacity 0.2s ease;
-}
-
-/* 鼠标悬停在卡片上时显示编辑按钮 */
-.article-card:hover .action-btn-wrapper {
-  opacity: 1;
 }
 
 /* 图标样式 */
@@ -516,18 +497,12 @@ restaurants.value = loadAll()
 /* --- 优化：标签文字居中与尺寸调整 --- */
 .tag-list .el-check-tag {
   margin: 0 !important;
-  /* 增加左右内边距，让文字居中 */
   padding: 5px 12px;
-  /* 圆角与尺寸匹配 */
   border-radius: 12px;
-  /* 字体大小适中 */
   font-size: 13px;
   font-weight: 500;
-  /* 保持边框 */
   border: 1px solid #e5e7eb;
-  /* 设定固定高度，确保垂直居中 */
   min-height: 32px;
-  /* 调整行高 */
   line-height: 1.3;
   display: inline-flex;
   align-items: center;
@@ -557,12 +532,12 @@ restaurants.value = loadAll()
   transform: none;
 }
 
-/* --- 以下为右侧文章列表等原有样式，保持不变 --- */
+/* --- 以下为右侧文章列表等原有样式 --- */
 .main-content {
   display: flex;
   flex: 1;
   align-items: flex-start;
-  padding: 30px 0;
+  padding: 30px 15px;
   position: relative;
   max-width: 1200px;
   margin-left: auto;
@@ -673,7 +648,6 @@ restaurants.value = loadAll()
   color: #ff4d4f;
 }
 
-/* 已点赞图标：实心红色并保留描边，避免视觉偏差 */
 .action-item.liked .icon,
 .action-item.liked .icon * {
   fill: #ff4d4f;
@@ -686,21 +660,6 @@ restaurants.value = loadAll()
   color: #f59e0b;
 }
 
-/* 已收藏样式：保留描边与填充同色，防止视觉上变小 */
-.action-item.collected {
-  color: #f59e0b;
-}
-
-.icon {
-  width: 14px;
-  height: 14px;
-  display: inline-block;
-  vertical-align: middle;
-  line-height: 0;
-  flex: 0 0 14px;
-}
-
-/* 已收藏图标：保留描边并与填充同色，固定描边宽度，避免收藏后图标视觉上缩小 */
 .action-item.collected .icon,
 .action-item.collected .icon * {
   fill: #f59e0b !important;
@@ -711,10 +670,18 @@ restaurants.value = loadAll()
   padding: 0 !important;
 }
 
-/* 小幅过渡只影响颜色，不影响布局 */
 .action-item .icon,
 .action-item .icon * {
   transition: fill 0.12s ease;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+  flex: 0 0 14px;
 }
 
 .card-image-wrapper {
@@ -735,37 +702,99 @@ restaurants.value = loadAll()
   object-fit: cover;
 }
 
-@media (max-width: 640px) {
-  .article-card {
-    flex-direction: column;
-    height: auto;
-    gap: 10px;
-  }
-
-  .card-content {
-    height: auto;
-  }
-
-  .text-wrapper {
-    margin-right: 0;
-  }
-
-  .card-actions {
-    margin-top: 10px;
-    padding-top: 0;
-  }
-
-  .card-image-wrapper {
-    width: 100%;
-    height: 140px;
-  }
-}
-
 .empty-state {
   text-align: center;
   color: #999;
   padding: 40px 0;
   font-size: 14px;
+}
+
+/* ====================== 移动端媒体查询 768px ====================== */
+@media (max-width: 768px) {
+
+  /* 移动端隐藏左侧标签栏 */
+  .left-column {
+    display: none !important;
+  }
+
+  .main-content {
+    padding: 12px 6px;
+  }
+
+  .right-column {
+    padding: 12px 10px;
+  }
+
+  /* 移动端保持左右横向排列 */
+  .article-card {
+    flex-direction: row;
+    align-items: center;
+    height: auto;
+    padding: 12px 0;
+    gap: 10px;
+  }
+
+  .card-content {
+    padding-right: 6px;
+    height: auto;
+    justify-content: space-between;
+  }
+
+  .text-wrapper {
+    margin-right: 0;
+    gap: 4px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-description {
+    font-size: 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-actions {
+    margin-top: 8px;
+    padding-top: 0;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* 移动端让编辑与删除按钮放回常规流，防止定位覆盖小图 */
+  .edit-btn-wrapper,
+  .delete-btn-wrapper {
+    position: static;
+  }
+
+  .action-item {
+    font-size: 11px;
+    gap: 2px;
+  }
+
+  .icon {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+  }
+
+  /* 移动端右侧小图适配 */
+  .card-image-wrapper {
+    width: 84px;
+    height: 64px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
 }
 
 /* 悬浮按钮样式 */

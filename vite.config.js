@@ -15,7 +15,7 @@ export default defineConfig({
   server: {
     // 放行所有地址访问
     host: '0.0.0.0',
-    port: 5173,
+    port: 5174,
     // 反向代理
     proxy: {
       '/api': {

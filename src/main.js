@@ -6,9 +6,9 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/display.css'
 import { useUserStore } from '@/stores/user'
+import { useMouseStore } from '@/stores/mouseStore'
 import { IS_LOGIN_SESSION_KEY } from '@/utils/constants'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
-import { verifyGpuChallenge } from '@/utils/security'
 
 const app = createApp(App)
 
@@ -38,3 +38,18 @@ window.addEventListener('unhandledrejection', (event) => {
 app.use(ElementPlus)
 app.use(router)
 app.mount('#app')
+const mouseStore = useMouseStore()
+window.addEventListener(
+  'click',
+  (e) => {
+    if (e.clientX === mouseStore.mouse.x && e.clientY === mouseStore.mouse.y) {
+      mouseStore.setMouseTrusted(true)
+    } else {
+      mouseStore.setMouseTrusted(false)
+    }
+  },
+  true,
+)
+document.addEventListener('mousemove', (event) => {
+  mouseStore.setMouse(event.clientX, event.clientY)
+})

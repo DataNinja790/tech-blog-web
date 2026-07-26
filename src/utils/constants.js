@@ -4,13 +4,7 @@ export const LOGIN_TYPE = {
   WEIBO: 2,
 }
 
-export const DOMAIN_NAME = 'https://a4689c35.xq0.cn'
-
-export const DEV_URL = 'http://101.33.214.98:80'
-
-export const LOCALHOST = 'http://localhost:5173'
-
-export const ERROR_SYSTEM = '系统开了一下差，请稍后重试'
+export const ERROR_SYSTEM = '网络开了一下差，请稍后重试'
 
 export const ARTICLE_ID = 'id'
 

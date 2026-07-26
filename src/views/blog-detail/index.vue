@@ -1122,4 +1122,44 @@ onMounted(async () => {
 		transform: translateY(0);
 	}
 }
+
+/* ================= 移动端适配 CSS ================= */
+@media (max-width: 768px) {
+
+	/* 减少页面容器左右内边距 */
+	.page-container {
+		padding: 10px 4px;
+	}
+
+	.article-content-container {
+		padding: 0 4px;
+	}
+
+	/* 适当收紧移动端子评论的左侧缩进，腾出更多的内部横向空间 */
+	.child-comments-container {
+		margin-left: 36px;
+		width: calc(100% - 36px);
+	}
+
+	.father-reply-box {
+		padding-left: 36px;
+	}
+
+	.child-reply-box {
+		padding-left: 12px;
+	}
+
+	/* 评论下方操作栏适配：弹性分布与换行 */
+	.comment-actions {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	/* 将日期强制靠最左侧显示，把后面的操作按钮全部推至右侧 */
+	.comment-actions .time {
+		margin-right: auto;
+	}
+}
 </style>

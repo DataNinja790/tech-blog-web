@@ -86,7 +86,6 @@ export const useUserStore = defineStore('user', {
     // 判断用户是否收藏了某篇博客
     isArticleCollected(articleId) {
       if (!this.isLogin()) {
-        console.log('用户未登录，无法判断收藏状态')
         return false
       }
       return this.collectList.some((id) => id === articleId)

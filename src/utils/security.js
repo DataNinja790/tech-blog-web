@@ -1,4 +1,4 @@
-let glt = null
+let glCache = null
 const pixels = new Uint8Array(512 * 512 * 4)
 
 /**
@@ -7,7 +7,8 @@ const pixels = new Uint8Array(512 * 512 * 4)
  * @param {number} difficulty - 碰撞难度（例如 4）
  * @returns {Promise<{nonceX: number, nonceY: number, dynamicSeed: string}>}
  */
-export function solveGpuChallenge(seedStr, difficulty = 8) {
+export function solveGpuChallenge(seedStr, difficulty = 8, count = 1) {
+  console.log(count)
   const gly = initialDifficulty()
   const gl = gly.gl
   const program = gly.program
@@ -40,29 +41,36 @@ export function solveGpuChallenge(seedStr, difficulty = 8) {
 
   // 从显卡缓冲区读取这幅画的像素数据
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
-  console.log(`计算完毕，时间: ${Date.now() - startTime} ms`)
 
   // 在内存中扫描白点 (255, 255, 255)
+  let nonceX = ''
+  let nonceY = ''
   for (let i = 0; i < pixels.length; i += 4) {
     if (pixels[i] === 255 && pixels[i + 1] === 255 && pixels[i + 2] === 255) {
       const pixelIndex = i / 4
       const x = pixelIndex % width
       const y = Math.floor(pixelIndex / width)
-
-      // 成功抓到中奖的坐标和对应的动态种子，直接返回！
-      return {
-        nonceX: x,
-        nonceY: y,
-        dynamicSeed: dynamicSeed,
+      if (count > 1) {
+        nonceX += x + ','
+        nonceY += y + ','
+      } else {
+        nonceX += x
+        nonceY += y
+        break
       }
+      count--
     }
+  }
+  return {
+    nonceX: nonceX,
+    nonceY: nonceY,
+    dynamicSeed: dynamicSeed,
   }
   // 万一这 26 万个点都没中，帧数加一，等下一帧（16ms后）继续撞
   //await new Promise((resolve) => requestAnimationFrame(resolve))
 }
 const initialDifficulty = () => {
-  if (glt) return glt
-  console.log('初始化 WebGL 算力矩阵')
+  if (glCache) return glCache
   const width = 512
   const height = 512
 
@@ -86,7 +94,6 @@ const initialDifficulty = () => {
 
   // 3. 编写 GPU 片元着色器（核心：26万个像素同时跑 FNV-1a）
   const fsSource = `#version 300 es
-        // 显式指定高精度，移动端必须全覆盖
         precision highp float;
         precision highp int;
         
@@ -157,10 +164,9 @@ const initialDifficulty = () => {
   const posLoc = gl.getAttribLocation(program, 'position')
   gl.enableVertexAttribArray(posLoc)
   gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0)
-  const gly = {
+  glCache = {
     gl: gl,
     program: program,
   }
-  glt = gly
-  return gly
+  return glCache
 }
