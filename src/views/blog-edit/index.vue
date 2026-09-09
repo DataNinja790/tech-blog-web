@@ -112,6 +112,7 @@ const onUploadImg = async (files, callback) => {
     })
   );
   callback(res.map((item) => item.data));
+  isEdit = true
 };
 
 // 保存时触发的方法

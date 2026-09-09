@@ -303,21 +303,28 @@ getArticlePageList()
   z-index: 1000;
 }
 
+.fixed-button-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+}
 .enlarged-edit-button {
   width: 56px !important;
   height: 56px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  /* 延长过渡时间，动作更平缓 */
+  transition: all 0.3s ease-out;
 }
-
 .enlarged-edit-button :deep(svg),
 .enlarged-edit-button :deep(.el-icon) {
   width: 20px !important;
   height: 20px !important;
 }
-
 .enlarged-edit-button:hover {
-  transform: translateY(-15px) scale(1.05);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+  /* 上浮幅度大幅减小 */
+  transform: translateY(-6px) scale(1.02);
+  /* 阴影柔和加深，不会突然大片阴影 */
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
 }
 </style>

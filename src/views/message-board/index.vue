@@ -46,7 +46,7 @@ const addMessage = async () => {
 const deleteMessage = async (id) => {
   // 掉转了选择按钮的文本，让“否”跟明显，防止用户误操作删除了文章。
   ElMessageBox.confirm(
-    '是否删除该博客？',
+    '是否删除该留言？',
     '删除',
     {
       distinguishCancelAndClose: true,
@@ -197,16 +197,28 @@ textarea {
 }
 
 /* 返回顶部组件样式 */
-.backtop-style {
-  height: 100%;
-  width: 100%;
-  background-color: var(--el-bg-color-overlay);
-  box-shadow: var(--el-box-shadow-lighter);
+:deep(.el-backtop) {
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+:deep(.el-backtop .backtop-style) {
+  width: 44px;
+  height: 44px;
+  background-color: #ffffff;
+  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.08);
   border-radius: 50%;
   color: var(--el-color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
+/* hover 轻微上浮 */
+:deep(.el-backtop:hover .backtop-style) {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 10px 22px rgba(16, 24, 40, 0.12);
+}
+
 </style>
