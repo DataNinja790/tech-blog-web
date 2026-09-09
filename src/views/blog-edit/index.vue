@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive } from 'vue';
-import { MdEditor } from 'md-editor-v3';
+// 1. 引入 NormalToolbar
+import { MdEditor, NormalToolbar } from 'md-editor-v3';
 import 'md-editor-v3/lib/style.css';
 import { uploadApi } from '@/api/blog';
 import { useRouter, onBeforeRouteLeave, useRoute } from 'vue-router'
@@ -8,6 +9,68 @@ import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, ARTICLE_ID } from '@/utils/constants'
 import { ElMessageBox } from 'element-plus'
 import { listAllTagsApi, saveArticleApi, getArticleApi, publishArticleApi } from '@/api/blog'
+
+// 编辑器实例引用
+const editorRef = ref(null);
+
+// 定义工具栏排版（数字 0 和 1 代表插在 #defToolbars 里的第1个和第2个自定义按钮）
+const toolbars = [
+  'bold',
+  'underline',
+  'italic',
+  '-',
+  'title',
+  'strikeThrough',
+  'sub',
+  'sup',
+  'quote',
+  'unorderedList',
+  'orderedList',
+  'task',
+  '-',
+  'codeRow',
+  'code',
+  'link',
+  'image',
+  'table',
+  'mermaid',
+  'katex',
+  '-',
+  0, // 自定义按钮：中文空格 (&emsp;)
+  1, // 自定义按钮：英文空格 (&nbsp;)
+  '-',
+  'revoke',
+  'next',
+  'save',
+  '=',
+  'pageFullscreen',
+  'fullscreen',
+  'preview',
+  'htmlPreview',
+  'catalog'
+];
+
+// 在当前位置插入中文空格 (&emsp;)
+const insertEmsp = () => {
+  editorRef.value?.insert((selected = '') => {
+    return {
+      targetValue: `&emsp;${selected}`, // 要插入或替换的文本
+      select: true,                      // 是否选中插入后的内容
+      deviation: [0, 0]                  // 光标偏移量 [开始, 结束]
+    };
+  });
+};
+
+// 在当前位置插入英文空格 (&nbsp;)
+const insertNbsp = () => {
+  editorRef.value?.insert((selected = '') => {
+    return {
+      targetValue: `&nbsp;${selected}`,
+      select: true,
+      deviation: [0, 0]
+    };
+  });
+};
 
 // 保存博客的对象
 const articleForm = reactive({
@@ -139,7 +202,7 @@ const listAllTags = async () => {
   }
 }
 
-// 选择标签时触发的方法（点了哪一个标签就把那个标签的选中状态调反）
+// 选择标签时触发的方法
 const onChange = (index) => {
   tagAllList.value[index].isChecked = !tagAllList.value[index].isChecked
 }
@@ -189,7 +252,22 @@ if (articleForm.id) {
 </script>
 
 <template>
-  <MdEditor v-model="articleForm.content" @onUploadImg="onUploadImg" @onSave="onSave" @onInput="onInput" />
+  <!-- 绑定了 ref 和 toolbars 配置，并通过 #defToolbars 插槽定义自定义按钮 -->
+  <MdEditor ref="editorRef" v-model="articleForm.content" :toolbars="toolbars" @onUploadImg="onUploadImg"
+    @onSave="onSave" @onInput="onInput">
+    <template #defToolbars>
+      <NormalToolbar title="插入中文空格(&emsp;)" @onClick="insertEmsp">
+        <template #trigger>
+          <span class="custom-toolbar-btn">中空</span>
+        </template>
+      </NormalToolbar>
+      <NormalToolbar title="插入英文空格(&nbsp;)" @onClick="insertNbsp">
+        <template #trigger>
+          <span class="custom-toolbar-btn">英空</span>
+        </template>
+      </NormalToolbar>
+    </template>
+  </MdEditor>
 
   <!-- 固定定位按钮 -->
   <div class="editor-actions">
@@ -211,10 +289,8 @@ if (articleForm.id) {
 
     <el-form>
       <el-form-item label="博客标签">
-        <!-- 标签容器：使用 Flex 布局实现自动换行 -->
         <div class="tags-grid">
           <template v-for="(v, index) in tagAllList" :key="v.id">
-            <!-- 自定义标签项，移除了原有的 el-check-tag，使用 div 模拟 -->
             <div class="custom-tag" :class="{ 'is-checked': v.isChecked }" @click="onChange(index)">
               {{ v.tagName }}
             </div>
@@ -233,7 +309,14 @@ if (articleForm.id) {
 </template>
 
 <style scoped>
-/* 新增：固定定位按钮容器 */
+/* 自定义工具栏按钮文字样式 */
+.custom-toolbar-btn {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* 固定定位按钮容器 */
 .editor-actions {
   position: fixed;
   bottom: 20px;
@@ -241,13 +324,10 @@ if (articleForm.id) {
   display: flex;
   gap: 10px;
   z-index: 1000;
-  /* 确保按钮在最上层 */
   background: rgba(255, 255, 255, 0.9);
-  /* 轻微背景提高可读性 */
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-  /* 添加阴影提升层次感 */
 }
 
 .tags-grid {
@@ -260,39 +340,30 @@ if (articleForm.id) {
 .custom-tag {
   padding: 6px 16px;
   border-radius: 20px;
-  /* 大圆角形成胶囊形状 */
   font-size: 14px;
   font-weight: 500;
   color: #606266;
   background-color: #f4f4f5;
-  /* 未选中时的浅灰背景 */
   border: 1px solid #f4f4f5;
   cursor: pointer;
   transition: all 0.3s ease;
-  /* 平滑过渡动画 */
   user-select: none;
-  /* 禁止文字选中 */
 }
 
-/* 鼠标悬停效果 */
 .custom-tag:hover {
   background-color: #e0e0e0;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* 选中状态样式 */
 .custom-tag.is-checked {
   color: #ffffff;
   background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
-  /* 蓝色渐变背景 */
   border-color: #409eff;
   box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
-  /* 发光阴影 */
   font-weight: 600;
 }
 
-/* 选中状态下的悬停（稍微加深） */
 .custom-tag.is-checked:hover {
   background: linear-gradient(135deg, #337ecc 0%, #5599ff 100%);
 }

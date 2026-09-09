@@ -299,41 +299,10 @@ const getArticle = async () => {
 		article.value.commentCount = 0
 		if (!article.value.id) article.value.id = articleId
 		// 规范文章中的图片：移除宽高属性与内联宽高，添加响应式样式
-		if (article.value.content) {
-			article.value.content = normalizeImagesHtml(article.value.content)
-		}
 	} catch (error) {
 		console.error('获取文章失败', error)
 	} finally {
 		loading.value = false
-	}
-}
-
-// 在渲染之前规范图片 HTML，去掉 width/height 内联属性并添加响应式样式
-// 这样可以保证在任何页面（列表页、详情页）中图片都能正确缩放，
-// 不会因为原始 HTML 中的宽高属性而导致图片过大或过小
-const normalizeImagesHtml = (html) => {
-	try {
-		const parser = new DOMParser()
-		const doc = parser.parseFromString(html, 'text/html')
-		const imgs = doc.querySelectorAll('img')
-		imgs.forEach(img => {
-			// 移除属性
-			img.removeAttribute('width')
-			img.removeAttribute('height')
-			// 清除可能存在的内联宽高样式
-			try {
-				img.style.width = ''
-				img.style.height = ''
-			} catch (e) { }
-			// 添加响应式内联样式，保证在任何页都能正确缩放
-			img.style.maxWidth = '100%'
-			img.style.height = 'auto'
-			img.style.display = 'block'
-		})
-		return doc.body.innerHTML
-	} catch (e) {
-		return html
 	}
 }
 
@@ -386,6 +355,8 @@ const isDelete = (commentId) => {
 	return commentUserList.value.includes(commentId) || userStore.isAdmin()
 }
 
+const noSanitize = (html) => html;
+
 onMounted(async () => {
 	// 获取文章详情
 	await getArticle()
@@ -426,14 +397,13 @@ onMounted(async () => {
 			</header>
 
 			<!-- 文章内容 -->
-			<MdPreview :id="'preview-only'" :modelValue="article.content" previewTheme="color-theme" />
+			<MdPreview :id="'preview-only'" :modelValue="article.content" previewTheme="color-theme" :sanitize="noSanitize" />
 
 			<!-- 底部互动栏 -->
 			<div class="card-actions">
 				<div :class="['action-item', { liked: userStore.isArticleLiked(article.id) }]"
 					@click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
-					<svg class="icon" viewBox="0 0 24 24"
-						:fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
+					<svg class="icon" viewBox="0 0 24 24" :fill="userStore.isArticleLiked(article.id) ? 'currentColor' : 'none'"
 						:stroke="userStore.isArticleLiked(article.id) ? 'none' : 'currentColor'" stroke-width="2">
 						<path
 							d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
@@ -463,8 +433,8 @@ onMounted(async () => {
 				<h3 class="comment-title">发表评论</h3>
 				<div class="input-wrapper">
 					<textarea v-model="commentContent" class="comment-input" placeholder="请输入评论内容..."></textarea>
-					<el-button type="primary" :disabled="!commentContent.trim()" :loading="publishLoading"
-						class="submit-btn" @click="submitComment">
+					<el-button type="primary" :disabled="!commentContent.trim()" :loading="publishLoading" class="submit-btn"
+						@click="submitComment">
 						<span>发布</span>
 					</el-button>
 				</div>
@@ -498,8 +468,8 @@ onMounted(async () => {
 									@click="toggleEditBox(comment.fatherComment.id, comment.fatherComment.commentContent)">编辑</span>
 								<span v-if="isDelete(comment.fatherComment.id)" class="reply-trigger"
 									@click="deleteComment(comment.fatherComment.id)">删除</span>
-								<div v-if="comment.childComments && comment.childComments.length > 0"
-									class="reply-trigger" @click="unfoldChildComments(comment.fatherComment.id)">
+								<div v-if="comment.childComments && comment.childComments.length > 0" class="reply-trigger"
+									@click="unfoldChildComments(comment.fatherComment.id)">
 									展示{{ comment.childComments.length }}条回复
 								</div>
 							</div>
@@ -517,8 +487,7 @@ onMounted(async () => {
 								rows="2"></textarea>
 							<div class="reply-button-group">
 								<button class="btn-cancel" @click="cancelReply">取消</button>
-								<el-button class="btn-submit" :disabled="!replyContent.trim()" type="primary"
-									:loading="replyLoading"
+								<el-button class="btn-submit" :disabled="!replyContent.trim()" type="primary" :loading="replyLoading"
 									@click="submitReply(comment.fatherComment.id, comment.fatherComment.id)">
 									发布
 								</el-button>
@@ -531,12 +500,11 @@ onMounted(async () => {
 						<img :src="userStore.avatar" class="user-avatar" alt="my-avatar" />
 						<!-- 右侧：输入框及按钮 -->
 						<div class="reply-form">
-							<textarea v-model="editContent" class="reply-input" placeholder="请输入评论内容..."
-								rows="2"></textarea>
+							<textarea v-model="editContent" class="reply-input" placeholder="请输入评论内容..." rows="2"></textarea>
 							<div class="reply-button-group">
 								<button class="btn-cancel" @click="cancelReply">取消</button>
-								<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary"
-									:loading="editLoading" @click="editComment(comment.fatherComment.id)">
+								<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary" :loading="editLoading"
+									@click="editComment(comment.fatherComment.id)">
 									编辑
 								</el-button>
 							</div>
@@ -567,8 +535,7 @@ onMounted(async () => {
 									<span class="reply-trigger" @click="toggleReplyBox(child.id)">回复</span>
 									<span v-if="isEdite(child.id)" class="reply-trigger"
 										@click="toggleEditBox(child.id, child.commentContent)">编辑</span>
-									<span v-if="isDelete(child.id)" class="reply-trigger"
-										@click="deleteComment(child.id)">删除</span>
+									<span v-if="isDelete(child.id)" class="reply-trigger" @click="deleteComment(child.id)">删除</span>
 								</div>
 							</div>
 
@@ -584,8 +551,7 @@ onMounted(async () => {
 									<div class="reply-button-group">
 										<button class="btn-cancel" @click="cancelReply">取消</button>
 										<el-button class="btn-submit" :disabled="!replyContent.trim()" type="primary"
-											:loading="replyLoading"
-											@click="submitReply(comment.fatherComment.id, child.id)">
+											:loading="replyLoading" @click="submitReply(comment.fatherComment.id, child.id)">
 											发布
 										</el-button>
 									</div>
@@ -602,8 +568,8 @@ onMounted(async () => {
 										rows="2"></textarea>
 									<div class="reply-button-group">
 										<button class="btn-cancel" @click="cancelReply">取消</button>
-										<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary"
-											:loading="editLoading" @click="editComment(child.id)">
+										<el-button class="btn-submit" :disabled="!editContent.trim()" type="primary" :loading="editLoading"
+											@click="editComment(child.id)">
 											编辑
 										</el-button>
 									</div>

@@ -12,6 +12,7 @@
   "dependencies": {
     "@babel/runtime": "^7.29.2",
     "@element-plus/icons-vue": "^2.3.2",
+    "@kangc/v-md-editor": "^2.3.18",
     "@vueup/vue-quill": "^1.2.0",
     "axios": "^1.13.3",
     "element-plus": "^2.13.1",

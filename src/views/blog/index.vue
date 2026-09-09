@@ -282,7 +282,7 @@ onMounted(async () => {
   </el-dialog>
 
   <div class="main-content">
-    <!-- 左侧栏：添加 class 用于移动端隐藏 -->
+    <!-- 左侧栏：包含搜索与标签，手机端会自动排列在上方 -->
     <div class="left-column">
       <!-- 搜索区域 -->
       <div class="search-group">
@@ -299,9 +299,15 @@ onMounted(async () => {
           style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 5px;">
           <!-- 标题文字：自然居中 -->
           <el-text class="mx-1">标签</el-text>
-          <!-- 加号按钮：绝对定位，吸附到最右侧 -->
-          <el-button v-if="userStore.isAdmin()" type="primary" link :icon="Plus" @click="addTagDialogVisible = true"
-            title="添加标签" style="position: absolute; right: 0;"></el-button>
+          <!-- 优化后的加号按钮 -->
+          <button v-if="userStore.isAdmin()" type="button" class="add-tag-btn" @click="addTagDialogVisible = true"
+            title="添加标签">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
         </div>
         <div class="tag-list">
           <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" :checked="v.isChecked" type="success"
@@ -395,6 +401,40 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* 优化后的添加标签按钮图标 */
+.add-tag-btn {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  color: #3b82f6;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+}
+
+.add-tag-btn:hover {
+  background-color: #3b82f6;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.add-tag-btn:active {
+  transform: scale(0.95);
+}
+
+.add-tag-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* 编辑按钮容器 */
 .edit-btn-wrapper {
   position: absolute;
@@ -432,6 +472,7 @@ onMounted(async () => {
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
   border: 1px solid #e5e7eb;
   margin-right: 20px;
+  box-sizing: border-box;
 }
 
 /* 搜索区域分组 */
@@ -458,7 +499,7 @@ onMounted(async () => {
   border: 1px solid #e5e7eb;
 }
 
-/* --- 修复：彻底清除搜索框内部边框 --- */
+/* --- 彻底清除搜索框内部边框 --- */
 .search-box :deep(.el-input__wrapper) {
   box-shadow: none !important;
   border-radius: 0;
@@ -494,7 +535,7 @@ onMounted(async () => {
   gap: 8px;
 }
 
-/* --- 优化：标签文字居中与尺寸调整 --- */
+/* --- 标签文字居中与尺寸调整 --- */
 .tag-list .el-check-tag {
   margin: 0 !important;
   padding: 5px 12px;
@@ -532,7 +573,7 @@ onMounted(async () => {
   transform: none;
 }
 
-/* --- 以下为右侧文章列表等原有样式 --- */
+/* --- 主内容布局 --- */
 .main-content {
   display: flex;
   flex: 1;
@@ -555,6 +596,7 @@ onMounted(async () => {
   min-width: 0;
   border-radius: 12px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
 }
 
 .right-column>h3 {
@@ -712,20 +754,33 @@ onMounted(async () => {
 /* ====================== 移动端媒体查询 768px ====================== */
 @media (max-width: 768px) {
 
-  /* 移动端隐藏左侧标签栏 */
-  .left-column {
-    display: none !important;
-  }
-
+  /* 移动端改为上下排列架构 */
   .main-content {
-    padding: 12px 6px;
-  }
-
-  .right-column {
+    flex-direction: column;
+    align-items: stretch;
     padding: 12px 10px;
   }
 
-  /* 移动端保持左右横向排列 */
+  /* 移动端展示左侧搜索与标签区（置于上方） */
+  .left-column {
+    display: block !important;
+    width: 100%;
+    margin-right: 0;
+    margin-bottom: 16px;
+    padding: 18px 16px;
+    align-self: stretch;
+  }
+
+  .search-group {
+    margin-bottom: 20px;
+  }
+
+  .right-column {
+    width: 100%;
+    padding: 14px 12px;
+  }
+
+  /* 移动端保持文章卡片左右横向排列 */
   .article-card {
     flex-direction: row;
     align-items: center;
@@ -823,7 +878,7 @@ onMounted(async () => {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
 }
 
-/* 调整 el-backtop 的默认白色背景，避免与页面底部其他固定按钮叠加出现多余白色块 */
+/* 调整 el-backtop 的默认白色背景 */
 :deep(.el-backtop) {
   right: 40px !important;
   bottom: 40px !important;

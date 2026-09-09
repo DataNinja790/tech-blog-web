@@ -39,17 +39,25 @@ app.use(ElementPlus)
 app.use(router)
 app.mount('#app')
 const mouseStore = useMouseStore()
-window.addEventListener(
-  'click',
-  (e) => {
-    if (e.clientX === mouseStore.mouse.x && e.clientY === mouseStore.mouse.y) {
-      mouseStore.setMouseTrusted(true)
-    } else {
-      mouseStore.setMouseTrusted(false)
-    }
-  },
-  true,
-)
-document.addEventListener('mousemove', (event) => {
+const clickHandler = (e) => {
+  if(e.target.tagName === 'INPUT' && e.target.type === 'file'){
+    mouseStore.setMouseTrusted(true)
+  }
+  else if (e.clientX === mouseStore.mouse.x && e.clientY === mouseStore.mouse.y) {
+    mouseStore.setMouseTrusted(true)
+  } else {
+    mouseStore.setMouseTrusted(false)
+  }
+}
+const moveHandler = (event) => {
   mouseStore.setMouse(event.clientX, event.clientY)
+}
+// 注册
+window.addEventListener('click', clickHandler, true)
+document.addEventListener('mousemove', moveHandler)
+
+// 页面卸载时清除监听
+window.addEventListener('beforeunload', () => {
+  window.removeEventListener('click', clickHandler, true)
+  document.removeEventListener('mousemove', moveHandler)
 })
