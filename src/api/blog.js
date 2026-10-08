@@ -100,8 +100,12 @@ export const deleteCommentApi = async (commentId) => await request.delete(`/comm
 
 // 获取当前用户操作（点赞或收藏）过的文章列表
 export const getUserArticleBriefListApi = async (actionType) =>
-  await request.get('/article/current/operated', {
+  await request.get('/article/action/current/operated', {
     params: {
       actionType: actionType,
     }
   })
+
+// 获取当前用户评论过的文章列表
+export const getUserArticleCommentedListApi = async () =>
+  await request.get('/article/action/current/comment/article')

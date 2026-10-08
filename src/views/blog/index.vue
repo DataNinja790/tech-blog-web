@@ -296,7 +296,7 @@ onMounted(async () => {
       <!-- 标签选择区域 -->
       <div class="tags-group">
         <div
-          style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 5px;">
+          style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 12px;">
           <!-- 标题文字：自然居中 -->
           <el-text class="mx-1">标签</el-text>
           <!-- 优化后的加号按钮 -->
@@ -401,33 +401,33 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* 优化后的添加标签按钮图标 */
+/* ====================== 添加标签按钮 ====================== */
 .add-tag-btn {
   position: absolute;
   right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   background-color: #eff6ff;
   color: #3b82f6;
   border: none;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .add-tag-btn:hover {
   background-color: #3b82f6;
   color: #ffffff;
   transform: scale(1.08);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
 }
 
 .add-tag-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
 .add-tag-btn svg {
@@ -435,111 +435,136 @@ onMounted(async () => {
   height: 14px;
 }
 
-/* 编辑按钮容器 */
-.edit-btn-wrapper {
-  position: absolute;
-  bottom: 5px;
-  right: 28px;
-  z-index: 10;
-  opacity: 1;
-  transition: opacity 0.2s ease;
+/* ====================== 主内容布局 ====================== */
+.main-content {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 40px 32px 80px;
+  max-width: 1040px;
+  margin: 0 auto;
+  position: relative;
 }
 
-/* 删除按钮容器 */
-.delete-btn-wrapper {
-  position: absolute;
-  bottom: 5px;
-  right: 5px;
-  z-index: 10;
-  opacity: 1;
-  transition: opacity 0.2s ease;
+.divider {
+  display: none;
 }
 
-/* 图标样式 */
-.icon-action {
-  width: 16px;
-  height: 16px;
-}
-
-/* --- 左侧栏视觉升级 --- */
+/* ====================== 左侧栏 ====================== */
 .left-column {
-  width: 260px;
+  position: sticky;
+  top: 32px;
+  width: 250px;
   flex-shrink: 0;
-  align-self: flex-start;
-  padding: 30px;
-  background-color: #ffffff;
+  padding: 28px 24px;
+  background: #ffffff;
   border-radius: 16px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
   border: 1px solid #e5e7eb;
-  margin-right: 20px;
+  box-shadow:
+    0 10px 25px -5px rgba(0, 0, 0, 0.08),
+    0 4px 6px -2px rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
 }
 
-/* 搜索区域分组 */
+/* 搜索区域 */
 .search-group {
-  margin-bottom: 40px;
+  margin-bottom: 36px;
+}
+
+.demo-title,
+.tags-group .el-text {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: 0.2px;
 }
 
 .demo-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
 }
 
-/* 搜索框和按钮的组合样式 */
+/* 搜索框组合 */
 .search-box {
   display: flex;
   align-items: center;
-  gap: 10px;
-  box-shadow: none;
+  gap: 6px;
   border-radius: 10px;
   overflow: hidden;
-  background-color: white;
+  background-color: #ffffff;
   border: 1px solid #e5e7eb;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* --- 彻底清除搜索框内部边框 --- */
+.search-box:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.search-box :deep(.el-autocomplete) {
+  flex: 1;
+  min-width: 0;
+}
+
 .search-box :deep(.el-input__wrapper) {
   box-shadow: none !important;
-  border-radius: 0;
   border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .search-box :deep(.el-input__inner) {
   border: none !important;
   outline: none;
-  height: 40px;
+  height: 42px;
   font-size: 14px;
-  padding: 0 10px;
-  transition: none;
+  color: #111827;
+  padding: 0 14px;
 }
 
-/* 标签区域分组 */
+.search-box :deep(.el-input__inner)::placeholder {
+  color: #9ca3af;
+}
+
+.search-box :deep(.el-button.is-circle) {
+  width: 34px;
+  height: 34px;
+  margin-right: 5px;
+  flex-shrink: 0;
+  border: none;
+  background: #3b82f6;
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.search-box :deep(.el-button.is-circle:hover) {
+  background: #2563eb;
+  transform: scale(1.06);
+}
+
+.search-box :deep(.el-button.is-circle:active) {
+  transform: scale(0.96);
+}
+
+/* 标签区域 */
 .tags-group {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 4px;
 }
 
-.tags-group .el-text {
-  font-weight: 700;
-  color: #111827;
-  font-size: 1rem;
-}
-
-/* 标签列表容器 */
 .tag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
-/* --- 标签文字居中与尺寸调整 --- */
 .tag-list .el-check-tag {
   margin: 0 !important;
-  padding: 5px 12px;
-  border-radius: 12px;
+  padding: 6px 14px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 500;
   border: 1px solid #e5e7eb;
@@ -548,9 +573,11 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.18s ease;
 }
 
-/* 未选中状态 */
 .tag-list .el-check-tag:not(.is-checked) {
   background-color: #f9fafb;
   color: #4b5563;
@@ -558,87 +585,87 @@ onMounted(async () => {
 }
 
 .tag-list .el-check-tag:not(.is-checked):hover {
+  background-color: #eff6ff;
   border-color: #3b82f6;
   color: #3b82f6;
   box-shadow: none;
+  transform: translateY(-1px);
 }
 
-/* 选中状态 */
 .tag-list .el-check-tag.is-checked {
-  background-color: #3b82f6 !important;
-  border-color: #2563eb !important;
-  color: white !important;
-  box-shadow: none;
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35) !important;
   font-weight: 600;
-  transform: none;
 }
 
-/* --- 主内容布局 --- */
-.main-content {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  padding: 30px 15px;
-  position: relative;
-  max-width: 1200px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.divider {
-  display: none;
-}
-
+/* ====================== 右侧文章列表 ====================== */
 .right-column {
   flex: 1;
-  padding: 20px;
-  background: white;
   min-width: 0;
-  border-radius: 12px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   box-sizing: border-box;
 }
 
-.right-column>h3 {
-  margin-top: 0;
-  margin-bottom: 15px;
+.right-column > h3 {
+  margin: 0 0 20px 4px;
   font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: 0.2px;
 }
 
+/* 文章卡片：宽松一点，间距和内边距都加大 */
 .article-card {
   position: relative;
   display: flex;
   justify-content: space-between;
   align-items: stretch;
-  padding: 15px 0;
-  border-bottom: 1px solid #f0f0f0;
+  gap: 20px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
   cursor: pointer;
-  height: 110px;
+  height: 170px;
+  box-sizing: border-box;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.article-card:hover {
+  background-color: #f8fafc;
+  border-color: #dbeafe;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+}
+
+.article-card:hover .card-title {
+  color: #3b82f6;
 }
 
 .card-content {
   flex: 1;
-  padding-right: 20px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  justify-content: space-between;
   overflow: hidden;
-}
-
-.card-content:has(+ .card-image-wrapper:empty),
-.article-card:not(:has(.card-image-wrapper)) .card-content {
-  padding-right: 0;
 }
 
 .text-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-right: 20px;
-}
-
-.article-card:not(:has(.card-image-wrapper)) .text-wrapper {
-  margin-right: 0;
+  gap: 10px;
+  min-width: 0;
 }
 
 .card-title {
@@ -646,17 +673,18 @@ onMounted(async () => {
   font-weight: 600;
   color: #1f2937;
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.45;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 0.18s ease;
 }
 
 .card-description {
   font-size: 13px;
   color: #6b7280;
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -664,40 +692,42 @@ onMounted(async () => {
   text-overflow: ellipsis;
 }
 
+/* 底部互动栏 */
 .card-actions {
   display: flex;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 8px;
+  align-items: center;
+  gap: 20px;
+  padding-top: 14px;
 }
 
 .action-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   color: #9ca3af;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: color 0.2s;
+  user-select: none;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
 
 .action-item:hover {
   color: #3b82f6;
+  transform: translateY(-1px);
 }
 
-/* 已点赞样式 */
 .action-item.liked {
-  color: #ff4d4f;
+  color: #ef4444;
 }
 
 .action-item.liked .icon,
 .action-item.liked .icon * {
-  fill: #ff4d4f;
-  stroke: #ff4d4f;
+  fill: #ef4444;
+  stroke: #ef4444;
   stroke-width: 2px;
 }
 
-/* 已收藏样式 */
 .action-item.collected {
   color: #f59e0b;
 }
@@ -712,97 +742,149 @@ onMounted(async () => {
   padding: 0 !important;
 }
 
-.action-item .icon,
-.action-item .icon * {
-  transition: fill 0.12s ease;
-}
-
 .icon {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   display: inline-block;
   vertical-align: middle;
   line-height: 0;
-  flex: 0 0 14px;
+  flex: 0 0 15px;
+  transition: fill 0.15s ease, stroke 0.15s ease;
 }
 
+/* 右侧图片 */
 .card-image-wrapper {
   flex-shrink: 0;
-  width: 140px;
-  height: 90px;
-  border-radius: 6px;
+  width: 130px;
+  height: 88px;
+  border-radius: 10px;
   overflow: hidden;
   background-color: #f3f4f6;
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
 }
 
 .card-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.article-card:hover .card-image {
+  transform: scale(1.06);
+}
+
+/* 编辑 / 删除按钮：去掉白底、边框和阴影，只保留图标 */
+.edit-btn-wrapper,
+.delete-btn-wrapper {
+  position: absolute;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+}
+
+.edit-btn-wrapper {
+  right: 60px;
+}
+
+.delete-btn-wrapper {
+  right: 18px;
+}
+
+.edit-btn-wrapper :deep(.el-button),
+.delete-btn-wrapper :deep(.el-button) {
+  padding: 4px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transition: all 0.2s ease;
+}
+
+.edit-btn-wrapper :deep(.el-button:hover),
+.delete-btn-wrapper :deep(.el-button:hover) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.edit-btn-wrapper :deep(.el-button:hover) {
+  color: #2563eb;
+}
+
+.delete-btn-wrapper :deep(.el-button:hover) {
+  color: #dc2626;
+}
+
+.icon-action {
+  width: 17px;
+  height: 17px;
 }
 
 .empty-state {
   text-align: center;
-  color: #999;
-  padding: 40px 0;
+  color: #9ca3af;
+  padding: 60px 0;
   font-size: 14px;
+  background: #ffffff;
+  border: 1px dashed #e5e7eb;
+  border-radius: 14px;
 }
 
-/* ====================== 移动端媒体查询 768px ====================== */
+/* ====================== 移动端适配 ====================== */
 @media (max-width: 768px) {
-
-  /* 移动端改为上下排列架构 */
   .main-content {
     flex-direction: column;
     align-items: stretch;
-    padding: 12px 10px;
+    gap: 20px;
+    padding: 20px 14px 60px;
+    max-width: 100%;
   }
 
-  /* 移动端展示左侧搜索与标签区（置于上方） */
   .left-column {
-    display: block !important;
+    position: static;
     width: 100%;
-    margin-right: 0;
-    margin-bottom: 16px;
-    padding: 18px 16px;
-    align-self: stretch;
+    padding: 22px 18px;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
   }
 
   .search-group {
-    margin-bottom: 20px;
+    margin-bottom: 26px;
   }
 
   .right-column {
     width: 100%;
-    padding: 14px 12px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
   }
 
-  /* 移动端保持文章卡片左右横向排列 */
+  .right-column > h3 {
+    margin: 0 0 14px 2px;
+  }
+
   .article-card {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     height: auto;
-    padding: 12px 0;
-    gap: 10px;
-  }
-
-  .card-content {
-    padding-right: 6px;
-    height: auto;
-    justify-content: space-between;
+    min-height: 130px;
+    padding: 16px;
+    gap: 12px;
+    margin-bottom: 14px;
   }
 
   .text-wrapper {
-    margin-right: 0;
-    gap: 4px;
+    gap: 6px;
   }
 
   .card-title {
     font-size: 14px;
-    line-height: 1.35;
+    line-height: 1.45;
     white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -812,47 +894,42 @@ onMounted(async () => {
 
   .card-description {
     font-size: 12px;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    line-height: 1.5;
   }
 
   .card-actions {
-    margin-top: 8px;
+    gap: 14px;
+    margin-top: 10px;
     padding-top: 0;
-    gap: 10px;
     align-items: center;
-  }
-
-  /* 移动端让编辑与删除按钮放回常规流，防止定位覆盖小图 */
-  .edit-btn-wrapper,
-  .delete-btn-wrapper {
-    position: static;
+    flex-wrap: wrap;
   }
 
   .action-item {
     font-size: 11px;
-    gap: 2px;
+    gap: 3px;
   }
 
   .icon {
-    width: 12px;
-    height: 12px;
-    flex: 0 0 12px;
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
   }
 
-  /* 移动端右侧小图适配 */
   .card-image-wrapper {
-    width: 84px;
-    height: 64px;
-    border-radius: 6px;
-    flex-shrink: 0;
+    width: 90px;
+    height: 68px;
+    border-radius: 8px;
+  }
+
+  /* 移动端让编辑 / 删除按钮回到常规流，避免遮挡 */
+  .edit-btn-wrapper,
+  .delete-btn-wrapper {
+    position: static;
   }
 }
 
-/* 悬浮按钮样式 */
+/* ====================== 悬浮按钮（保留） ====================== */
 .fixed-button-container {
   position: fixed;
   bottom: 20px;
@@ -878,7 +955,7 @@ onMounted(async () => {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
 }
 
-/* 调整 el-backtop 的默认白色背景 */
+/* 回到顶部按钮 */
 :deep(.el-backtop) {
   right: 40px !important;
   bottom: 40px !important;
@@ -906,7 +983,6 @@ onMounted(async () => {
   box-shadow: 0 12px 28px rgba(16, 24, 40, 0.12) !important;
 }
 
-/* 自定义回到顶部图标 SVG 尺寸与颜色继承 */
 :deep(.el-backtop .backtop-icon svg) {
   width: 30px;
   height: 30px;
