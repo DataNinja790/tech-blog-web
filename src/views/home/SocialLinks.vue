@@ -1,15 +1,5 @@
 <template>
   <div class="social-links">
-    <!-- GitHub -->
-    <a href="https://github.com/DataNinja790" target="_blank" rel="noopener noreferrer" class="social-link">
-      <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20">
-        <path
-          d="M12 .3a12.3 12.3 0 0 0-3.8 24c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2 1 .1-.8.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.5.1-3 0 0 .9-.3 3.1 1.2a10.8 10.8 0 0 1 5.5 0c2.2-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.3.8 1 .8 2v2.2c0 .2.1.5.8.4A12.3 12.3 0 0 0 12 .3z"
-          fill="currentColor" />
-      </svg>
-      GitHub
-    </a>
-
     <!-- Gitee -->
     <a href="https://gitee.com/zhous-proud-phoenix" target="_blank" rel="noopener noreferrer" class="social-link">
       <!-- 移除内联width/height，通过CSS统一控制尺寸 -->
@@ -19,6 +9,16 @@
           fill="#C71D23" />
       </svg>
       Gitee
+    </a>
+
+    <!-- GitHub -->
+    <a href="https://github.com/DataNinja790" target="_blank" rel="noopener noreferrer" class="social-link">
+      <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20">
+        <path
+          d="M12 .3a12.3 12.3 0 0 0-3.8 24c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2 1 .1-.8.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.5.1-3 0 0 .9-.3 3.1 1.2a10.8 10.8 0 0 1 5.5 0c2.2-1.5 3.1-1.2 3.1-1.2.6 1.5.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.3.8 1 .8 2v2.2c0 .2.1.5.8.4A12.3 12.3 0 0 0 12 .3z"
+          fill="currentColor" />
+      </svg>
+      GitHub
     </a>
 
     <!-- LeetCode (直接使用原始SVG但调整尺寸) -->
