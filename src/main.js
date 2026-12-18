@@ -9,6 +9,14 @@ import { useUserStore } from '@/stores/user'
 import { useMouseStore } from '@/stores/mouseStore'
 import { IS_LOGIN_SESSION_KEY } from '@/utils/constants'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import { config } from 'md-editor-v3'
+
+// 文章渲染安全策略：
+// 关闭 markdown-it 的原始 HTML 解析，文章里写的 <div>、<script>、onclick 等一律转义成文本，
+// 代码块（```js / ```html）本来就只做文本展示，这样"代码块之外没有任何 HTML/JS 会被执行"。
+config({
+  markdownItConfig: (md) => md.set({ html: false }),
+})
 
 const app = createApp(App)
 

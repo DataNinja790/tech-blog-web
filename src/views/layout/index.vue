@@ -1,9 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { openLoginDialog } from '@/stores/login'
 import { useRouter } from 'vue-router'
-import { successMessage } from '@/utils/message'
+import { errorMessage, successMessage } from '@/utils/message'
+import { updateAdminPasswordApi } from '@/api/login'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -36,6 +37,61 @@ const moreMenus = computed(() => visibleMenus.value.slice(3))
 const logout = async () => {
   await userStore.logout()
   successMessage("退出登录成功")
+}
+
+// 修改密码弹窗
+const passwordDialogVisible = ref(false)
+// 表单引用（用于手动触发校验）
+const passwordFormRef = ref(null)
+// 提交中状态
+const passwordSaving = ref(false)
+// 修改密码表单
+const passwordForm = reactive({
+  oldPassword: '',
+  newPassword: '',
+})
+// 校验规则
+const passwordRules = {
+  oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
+  ],
+}
+
+// 打开修改密码弹窗，清空上次输入
+const openPasswordDialog = () => {
+  passwordForm.oldPassword = ''
+  passwordForm.newPassword = ''
+  passwordDialogVisible.value = true
+  // 等弹窗渲染完成后清除校验提示
+  nextTick(() => passwordFormRef.value?.clearValidate())
+}
+
+// 提交修改密码
+const submitPassword = async () => {
+  if (passwordSaving.value) return
+  try {
+    await passwordFormRef.value.validate()
+  } catch {
+    // 校验未通过，直接返回
+    return
+  }
+  passwordSaving.value = true
+  try {
+    const result = await updateAdminPasswordApi({
+      oldPassword: passwordForm.oldPassword,
+      newPassword: passwordForm.newPassword,
+    })
+    if (result.code === 200) {
+      successMessage('密码修改成功')
+      passwordDialogVisible.value = false
+    } else {
+      errorMessage(result.msg || '密码修改失败')
+    }
+  } finally {
+    passwordSaving.value = false
+  }
 }
 </script>
 
@@ -90,11 +146,20 @@ const logout = async () => {
                 <el-dropdown-menu class="custom-dropdown-menu">
                   <el-dropdown-item :class="{ 'is-active': $route.path === '/profile' }"
                     @click="router.push('/profile')">
-                    <i class="el-icon-user"></i> 个人中心
+                    <el-icon>
+                      <User />
+                    </el-icon> 个人中心
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="userStore.isAdmin()" @click="openPasswordDialog">
+                    <el-icon>
+                      <Lock />
+                    </el-icon> 修改密码
                   </el-dropdown-item>
                   <el-dropdown-item divided @click="logout" class="logout-item"
                     :class="{ 'is-active': $route.path === '/logout' }">
-                    <i class="el-icon-switch-button"></i> 退出登录
+                    <el-icon>
+                      <SwitchButton />
+                    </el-icon> 退出登录
                   </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -116,6 +181,27 @@ const logout = async () => {
         </footer>
       </div>
     </el-container>
+
+    <!-- 修改密码弹窗 -->
+    <el-dialog v-model="passwordDialogVisible" title="修改密码" width="min(400px, 92vw)" append-to-body
+      :close-on-click-modal="false" align-center>
+      <div @keyup.enter="submitPassword">
+        <el-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules" label-width="72px">
+          <el-form-item label="原密码" prop="oldPassword">
+            <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入原密码" />
+          </el-form-item>
+          <el-form-item label="新密码" prop="newPassword">
+            <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码" />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="passwordDialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="passwordSaving" @click="submitPassword">确定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 

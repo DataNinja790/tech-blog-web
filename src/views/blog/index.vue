@@ -1,6 +1,6 @@
 <script setup>
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
@@ -33,6 +33,18 @@ const query = ref({
 
 // 总条数
 const total = ref(0);
+
+// 是否已选中标签（用于展示“清空”按钮）
+const hasCheckedTag = computed(() => tagAllList.value.some((tag) => tag.isChecked))
+
+// 清空标签筛选
+const clearTags = async () => {
+  tagAllList.value.forEach((tag) => {
+    tag.isChecked = false
+  })
+  query.value.tagIds = []
+  await getArticlePageList()
+}
 
 // 控制弹窗的显示隐藏
 const tagDialogVisible = ref(false)
@@ -286,7 +298,7 @@ onMounted(async () => {
     <div class="left-column">
       <!-- 搜索区域 -->
       <div class="search-group">
-        <div class="demo-title">搜索</div>
+        <div class="group-title">搜索</div>
         <div class="search-box">
           <el-autocomplete v-model="query.title" :fetch-suggestions="querySearch" clearable class="w-50"
             :trigger-on-focus="false" placeholder="文章标题" @select="handleSelect" />
@@ -295,19 +307,19 @@ onMounted(async () => {
       </div>
       <!-- 标签选择区域 -->
       <div class="tags-group">
-        <div
-          style="position: relative; display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 12px;">
-          <!-- 标题文字：自然居中 -->
-          <el-text class="mx-1">标签</el-text>
-          <!-- 优化后的加号按钮 -->
-          <button v-if="userStore.isAdmin()" type="button" class="add-tag-btn" @click="addTagDialogVisible = true"
-            title="添加标签">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-              stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
+        <div class="tags-header">
+          <span class="group-title">标签</span>
+          <div class="tags-actions">
+            <button v-if="hasCheckedTag" type="button" class="clear-tag-btn" @click="clearTags">清空</button>
+            <button v-if="userStore.isAdmin()" type="button" class="add-tag-btn" @click="addTagDialogVisible = true"
+              title="添加标签">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
         </div>
         <div class="tag-list">
           <el-check-tag v-for="(v, index) in tagAllList" :key="v.id" :checked="v.isChecked" type="success"
@@ -323,7 +335,10 @@ onMounted(async () => {
 
     <!-- 右侧文章列表 -->
     <div class="right-column">
-      <h3>文章列表</h3>
+      <div class="list-header">
+        <h3>文章列表</h3>
+        <span class="list-count">共 {{ total }} 篇</span>
+      </div>
       <div v-for="article in articleList" :key="article.id" class="article-card"
         @click="router.push(`/blog/${article.id}`)">
         <!-- 左侧内容区域 -->
@@ -338,47 +353,47 @@ onMounted(async () => {
             </p>
           </div>
           <!-- 底部互动栏 -->
-          <div class="card-actions">
-            <!-- 点赞按钮 -->
-            <div :class="{ 'action-item': true, 'liked': userStore.isArticleLiked(article.id) }"
-              @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path
-                  d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
-                </path>
-              </svg>
-              <span>{{ article.likeCount }}</span>
+          <div class="card-footer">
+            <div class="card-stats">
+              <!-- 点赞按钮 -->
+              <div :class="['stat-item', { liked: userStore.isArticleLiked(article.id) }]"
+                @click.stop="likeOrControllArticle(article.id, LIKE_TYPE)">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path
+                    d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3">
+                  </path>
+                </svg>
+                <span>{{ article.likeCount ?? 0 }}</span>
+              </div>
+              <!-- 评论按钮 -->
+              <div class="stat-item">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>{{ article.commentCount ?? 0 }}</span>
+              </div>
+              <!-- 收藏按钮 -->
+              <div :class="['stat-item', { collected: userStore.isArticleCollected(article.id) }]"
+                @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon
+                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                  </polygon>
+                </svg>
+                <span>{{ article.collectCount ?? 0 }}</span>
+              </div>
             </div>
-            <!-- 评论按钮 -->
-            <div class="action-item">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-              </svg>
-              <span>{{ article.commentCount }}</span>
-            </div>
-            <!-- 收藏按钮 -->
-            <div :class="['action-item', { collected: userStore.isArticleCollected(article.id) }]"
-              @click.stop="likeOrControllArticle(article.id, COLLECT_TYPE)">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon
-                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-                </polygon>
-              </svg>
-              <span>{{ article.collectCount }}</span>
-            </div>
-            <!-- 编辑按钮 -->
-            <div v-if="userStore.isAdmin()" class="edit-btn-wrapper" @click.stop>
-              <el-button type="primary" link size="small" @click="handleEdit(article.id)" title="编辑文章">
+
+            <!-- 管理员操作 -->
+            <div v-if="userStore.isAdmin()" class="card-manage">
+              <button type="button" class="manage-btn edit" title="编辑文章" @click.stop="handleEdit(article.id)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" class="icon-action">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                 </svg>
-              </el-button>
-            </div>
-            <!-- 删除按钮 -->
-            <div v-if="userStore.isAdmin()" class="delete-btn-wrapper" @click.stop>
-              <el-button type="danger" link size="small" @click="handleDelete(article.id)" title="删除文章">
+              </button>
+              <button type="button" class="manage-btn delete" title="删除文章" @click.stop="handleDelete(article.id)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                   stroke-linejoin="round" class="icon-action">
                   <polyline points="3 6 5 6 21 6"></polyline>
@@ -386,13 +401,13 @@ onMounted(async () => {
                   <line x1="10" y1="11" x2="10" y2="17"></line>
                   <line x1="14" y1="11" x2="14" y2="17"></line>
                 </svg>
-              </el-button>
+              </button>
             </div>
           </div>
         </div>
         <!-- 右侧图片区域：增加 v-if 判断，只有存在 cover 时才渲染 -->
         <div v-if="article.cover" class="card-image-wrapper">
-          <img :src="article.cover" :alt="article.title" class="card-image" />
+          <img :src="article.cover" :alt="article.title" class="card-image" loading="lazy" />
         </div>
       </div>
       <div v-if="articleList?.length === 0" class="empty-state">暂无文章</div>
@@ -401,15 +416,47 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* ====================== 添加标签按钮 ====================== */
+/* ====================== 标签区域头部 ====================== */
+.tags-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tags-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clear-tag-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-family: inherit;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.clear-tag-btn:hover {
+  color: #ef4444;
+  background-color: #fef2f2;
+}
+
+/* 添加标签按钮 */
 .add-tag-btn {
-  position: absolute;
-  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
   background-color: #eff6ff;
   color: #3b82f6;
@@ -440,9 +487,9 @@ onMounted(async () => {
   display: flex;
   flex: 1;
   align-items: flex-start;
-  gap: 32px;
-  padding: 40px 32px 80px;
-  max-width: 1040px;
+  gap: 28px;
+  padding: 32px 24px 80px;
+  max-width: 1080px;
   margin: 0 auto;
   position: relative;
 }
@@ -454,35 +501,29 @@ onMounted(async () => {
 /* ====================== 左侧栏 ====================== */
 .left-column {
   position: sticky;
-  top: 32px;
-  width: 250px;
+  top: 24px;
+  width: 248px;
   flex-shrink: 0;
-  padding: 28px 24px;
+  padding: 22px 20px;
   background: #ffffff;
   border-radius: 16px;
-  border: 1px solid #e5e7eb;
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.08),
-    0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  border: 1px solid #eef2f7;
+  box-shadow: 0 16px 36px -28px rgba(15, 23, 42, 0.45);
   box-sizing: border-box;
 }
 
 /* 搜索区域 */
 .search-group {
-  margin-bottom: 36px;
+  margin-bottom: 24px;
 }
 
-.demo-title,
-.tags-group .el-text {
+/* 分组标题 */
+.group-title {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #111827;
   letter-spacing: 0.2px;
-}
-
-.demo-title {
-  margin-bottom: 14px;
 }
 
 /* 搜索框组合 */
@@ -563,12 +604,12 @@ onMounted(async () => {
 
 .tag-list .el-check-tag {
   margin: 0 !important;
-  padding: 6px 14px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 500;
   border: 1px solid #e5e7eb;
-  min-height: 32px;
+  min-height: 30px;
   line-height: 1.3;
   display: inline-flex;
   align-items: center;
@@ -611,45 +652,72 @@ onMounted(async () => {
   box-sizing: border-box;
 }
 
-.right-column > h3 {
-  margin: 0 0 20px 4px;
+.list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 4px 16px;
+}
+
+.list-header h3 {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: #111827;
   letter-spacing: 0.2px;
 }
 
-/* 文章卡片：宽松一点，间距和内边距都加大 */
+.list-count {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* 文章卡片 */
 .article-card {
   position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: stretch;
   gap: 20px;
-  padding: 20px 22px;
-  margin-bottom: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
   background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
   cursor: pointer;
-  height: 170px;
   box-sizing: border-box;
+  overflow: hidden;
   transition:
-    background-color 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+/* 悬停时左侧渐显的强调条 */
+.article-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #60a5fa, #2563eb);
+  opacity: 0;
+  transition: opacity 0.22s ease;
 }
 
 .article-card:hover {
-  background-color: #f8fafc;
   border-color: #dbeafe;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px -24px rgba(37, 99, 235, 0.55);
+}
+
+.article-card:hover::before {
+  opacity: 1;
 }
 
 .article-card:hover .card-title {
-  color: #3b82f6;
+  color: #2563eb;
 }
 
 .card-content {
@@ -657,26 +725,26 @@ onMounted(async () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   overflow: hidden;
 }
 
 .text-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   color: #1f2937;
   margin: 0;
   line-height: 1.45;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition: color 0.18s ease;
 }
 
@@ -684,7 +752,7 @@ onMounted(async () => {
   font-size: 13px;
   color: #6b7280;
   margin: 0;
-  line-height: 1.6;
+  line-height: 1.65;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -693,14 +761,23 @@ onMounted(async () => {
 }
 
 /* 底部互动栏 */
-.card-actions {
+.card-footer {
+  margin-top: auto;
+  padding-top: 14px;
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding-top: 14px;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #f1f5f9;
 }
 
-.action-item {
+.card-stats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.stat-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -709,37 +786,75 @@ onMounted(async () => {
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: color 0.18s ease, transform 0.18s ease;
+  transition: color 0.18s ease;
 }
 
-.action-item:hover {
+.stat-item:hover {
   color: #3b82f6;
-  transform: translateY(-1px);
 }
 
-.action-item.liked {
+.stat-item.liked {
   color: #ef4444;
 }
 
-.action-item.liked .icon,
-.action-item.liked .icon * {
+.stat-item.liked .icon,
+.stat-item.liked .icon * {
   fill: #ef4444;
   stroke: #ef4444;
   stroke-width: 2px;
 }
 
-.action-item.collected {
+.stat-item.collected {
   color: #f59e0b;
 }
 
-.action-item.collected .icon,
-.action-item.collected .icon * {
+.stat-item.collected .icon,
+.stat-item.collected .icon * {
   fill: #f59e0b !important;
   stroke: #f59e0b !important;
   stroke-width: 2px !important;
   transform: none !important;
   margin: 0 !important;
   padding: 0 !important;
+}
+
+/* 管理员操作按钮 */
+.card-manage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.manage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.manage-btn.edit:hover {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.manage-btn.delete:hover {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.icon-action {
+  width: 17px;
+  height: 17px;
 }
 
 .icon {
@@ -752,76 +867,27 @@ onMounted(async () => {
   transition: fill 0.15s ease, stroke 0.15s ease;
 }
 
-/* 右侧图片 */
+/* 右侧封面：固定尺寸，所有卡片保持一致 */
 .card-image-wrapper {
   flex-shrink: 0;
-  width: 130px;
-  height: 88px;
-  border-radius: 10px;
+  width: 150px;
+  height: 100px;
+  align-self: flex-start;
+  border-radius: 12px;
   overflow: hidden;
   background-color: #f3f4f6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
 }
 
 .card-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.35s ease;
 }
 
 .article-card:hover .card-image {
   transform: scale(1.06);
-}
-
-/* 编辑 / 删除按钮：去掉白底、边框和阴影，只保留图标 */
-.edit-btn-wrapper,
-.delete-btn-wrapper {
-  position: absolute;
-  bottom: 16px;
-  z-index: 10;
-  display: flex;
-}
-
-.edit-btn-wrapper {
-  right: 60px;
-}
-
-.delete-btn-wrapper {
-  right: 18px;
-}
-
-.edit-btn-wrapper :deep(.el-button),
-.delete-btn-wrapper :deep(.el-button) {
-  padding: 4px;
-  border-radius: 6px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  transition: all 0.2s ease;
-}
-
-.edit-btn-wrapper :deep(.el-button:hover),
-.delete-btn-wrapper :deep(.el-button:hover) {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.edit-btn-wrapper :deep(.el-button:hover) {
-  color: #2563eb;
-}
-
-.delete-btn-wrapper :deep(.el-button:hover) {
-  color: #dc2626;
-}
-
-.icon-action {
-  width: 17px;
-  height: 17px;
 }
 
 .empty-state {
@@ -839,21 +905,38 @@ onMounted(async () => {
   .main-content {
     flex-direction: column;
     align-items: stretch;
-    gap: 20px;
-    padding: 20px 14px 60px;
+    gap: 16px;
+    padding: 14px 12px 60px;
     max-width: 100%;
   }
 
   .left-column {
     position: static;
     width: 100%;
-    padding: 22px 18px;
+    padding: 16px;
     border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 10px 26px -22px rgba(15, 23, 42, 0.6);
   }
 
   .search-group {
-    margin-bottom: 26px;
+    margin-bottom: 18px;
+  }
+
+  /* 手机端标签改为横向滚动，避免把文章列表顶得太靠下 */
+  .tag-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .tag-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tag-list .el-check-tag {
+    flex: 0 0 auto;
   }
 
   .right-column {
@@ -864,18 +947,15 @@ onMounted(async () => {
     box-shadow: none;
   }
 
-  .right-column > h3 {
-    margin: 0 0 14px 2px;
+  .list-header {
+    margin: 4px 2px 12px;
   }
 
   .article-card {
-    flex-direction: row;
-    align-items: flex-start;
-    height: auto;
-    min-height: 130px;
-    padding: 16px;
+    padding: 14px;
     gap: 12px;
-    margin-bottom: 14px;
+    border-radius: 14px;
+    margin-bottom: 12px;
   }
 
   .text-wrapper {
@@ -883,31 +963,27 @@ onMounted(async () => {
   }
 
   .card-title {
-    font-size: 14px;
-    line-height: 1.45;
-    white-space: normal;
-    display: -webkit-box;
+    font-size: 15px;
     -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .card-description {
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
-  .card-actions {
+  .card-footer {
+    padding-top: 10px;
+    gap: 10px;
+  }
+
+  .card-stats {
     gap: 14px;
-    margin-top: 10px;
-    padding-top: 0;
-    align-items: center;
-    flex-wrap: wrap;
   }
 
-  .action-item {
+  .stat-item {
     font-size: 11px;
-    gap: 3px;
+    gap: 4px;
   }
 
   .icon {
@@ -917,15 +993,29 @@ onMounted(async () => {
   }
 
   .card-image-wrapper {
-    width: 90px;
-    height: 68px;
-    border-radius: 8px;
+    width: 96px;
+    height: 64px;
+    border-radius: 10px;
   }
 
-  /* 移动端让编辑 / 删除按钮回到常规流，避免遮挡 */
-  .edit-btn-wrapper,
-  .delete-btn-wrapper {
-    position: static;
+  .manage-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .empty-state {
+    padding: 40px 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .card-image-wrapper {
+    width: 80px;
+    height: 54px;
+  }
+
+  .card-title {
+    font-size: 14px;
   }
 }
 

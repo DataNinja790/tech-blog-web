@@ -9,6 +9,7 @@ import { successMessage, errorMessage } from '@/utils/message'
 import { ERROR_SYSTEM, ARTICLE_ID } from '@/utils/constants'
 import { ElMessageBox } from 'element-plus'
 import { listAllTagsApi, saveArticleApi, getArticleApi, publishArticleApi } from '@/api/blog'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 // 编辑器实例引用
 const editorRef = ref(null);
@@ -225,7 +226,7 @@ const quit = () => {
     }
   ).then(async () => {
     await saveArticle()
-    router.push('blog/drafts')
+    router.push('/blog/drafts')
   }).catch((action) => {
     if (!(action === 'close')) {
       router.push('/blog/drafts')
@@ -253,35 +254,37 @@ if (articleForm.id) {
 </script>
 
 <template>
-  <!-- 绑定了 ref 和 toolbars 配置，并通过 #defToolbars 插槽定义自定义按钮 -->
-  <MdEditor ref="editorRef" v-model="articleForm.content" :toolbars="toolbars" @onUploadImg="onUploadImg"
-    @onSave="onSave" @onInput="onInput">
-    <template #defToolbars>
-      <NormalToolbar title="插入中文空格(&emsp;)" @onClick="insertEmsp">
-        <template #trigger>
-          <span class="custom-toolbar-btn">中空</span>
-        </template>
-      </NormalToolbar>
-      <NormalToolbar title="插入英文空格(&nbsp;)" @onClick="insertNbsp">
-        <template #trigger>
-          <span class="custom-toolbar-btn">英空</span>
-        </template>
-      </NormalToolbar>
-    </template>
-  </MdEditor>
+  <div class="editor-page">
+    <!-- 绑定了 ref 和 toolbars 配置，并通过 #defToolbars 插槽定义自定义按钮 -->
+    <MdEditor ref="editorRef" v-model="articleForm.content" :toolbars="toolbars" :sanitize="sanitizeHtml"
+      :no-echarts="true" @onUploadImg="onUploadImg" @onSave="onSave" @onInput="onInput">
+      <template #defToolbars>
+        <NormalToolbar title="插入中文空格(&emsp;)" @onClick="insertEmsp">
+          <template #trigger>
+            <span class="custom-toolbar-btn">中空</span>
+          </template>
+        </NormalToolbar>
+        <NormalToolbar title="插入英文空格(&nbsp;)" @onClick="insertNbsp">
+          <template #trigger>
+            <span class="custom-toolbar-btn">英空</span>
+          </template>
+        </NormalToolbar>
+      </template>
+    </MdEditor>
 
-  <!-- 固定定位按钮 -->
-  <div class="editor-actions">
-    <el-button type="success" @click="publishFormVisible = true;
-    articleForm.title = (articleForm.title != null ? articleForm.title : '');
-    tagAllList.forEach(v => v.isChecked = false);">
-      发布
-    </el-button>
-    <el-button plain @click="quit">退出</el-button>
+    <!-- 固定定位按钮 -->
+    <div class="editor-actions">
+      <el-button type="success" @click="publishFormVisible = true;
+      articleForm.title = (articleForm.title != null ? articleForm.title : '');
+      tagAllList.forEach(v => v.isChecked = false);">
+        发布
+      </el-button>
+      <el-button plain @click="quit">退出</el-button>
+    </div>
   </div>
 
   <!-- 发布确认表单 -->
-  <el-dialog v-model="publishFormVisible" title="发布" width="500">
+  <el-dialog v-model="publishFormVisible" title="发布" width="min(500px, 92vw)" append-to-body>
     <el-form>
       <el-form-item label="博客标题">
         <el-input v-model="articleForm.title" autocomplete="off" />
@@ -317,37 +320,48 @@ if (articleForm.id) {
   line-height: 1;
 }
 
-/* 固定定位按钮容器 */
+/* ====================== 页面容器 ====================== */
+.editor-page {
+  padding-bottom: 8px;
+}
+
+/* ====================== 右下角操作按钮 ====================== */
 .editor-actions {
   position: fixed;
-  bottom: 20px;
   right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   display: flex;
   gap: 10px;
   z-index: 1000;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   padding: 8px;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  border: 1px solid #eef2f7;
+  box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.5);
 }
 
+/* ====================== 发布弹窗标签 ====================== */
 .tags-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 5px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .custom-tag {
   padding: 6px 16px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   color: #606266;
   background-color: #f4f4f5;
   border: 1px solid #f4f4f5;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
   user-select: none;
 }
 
@@ -367,5 +381,82 @@ if (articleForm.id) {
 
 .custom-tag.is-checked:hover {
   background: linear-gradient(135deg, #337ecc 0%, #5599ff 100%);
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ====================== 编辑器外观 ====================== */
+.editor-page :deep(.md-editor) {
+  border-radius: 12px;
+  border-color: #e5e7eb;
+}
+
+.editor-page :deep(.md-editor-toolbar-wrapper) {
+  background: #fbfcfe;
+}
+
+/* ====================== 手机端适配 ====================== */
+@media (max-width: 768px) {
+  .editor-page {
+    padding-bottom: 0;
+  }
+
+  /* 手机端编辑器占满可视区，底部留出操作按钮的空间，避免遮挡内容 */
+  .editor-page :deep(.md-editor) {
+    height: calc(100dvh - 88px);
+    min-height: 340px;
+    margin-bottom: 72px;
+    border-radius: 12px;
+  }
+
+  .editor-page :deep(.md-editor-toolbar-wrapper) {
+    padding: 2px 4px;
+  }
+
+  .editor-page :deep(.md-editor-toolbar-item) {
+    padding: 7px 5px;
+    font-size: 16px;
+  }
+
+  .editor-page :deep(.md-editor-input) {
+    padding: 12px !important;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .editor-page :deep(.md-editor-preview) {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .editor-actions {
+    right: 12px;
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 6px;
+    gap: 8px;
+    justify-content: flex-end;
+    border-radius: 10px;
+  }
+
+  .editor-actions :deep(.el-button) {
+    height: 38px;
+    padding: 0 18px;
+    font-size: 13px;
+  }
+
+  .tags-grid {
+    gap: 8px;
+    max-height: 170px;
+  }
+
+  .custom-tag {
+    padding: 5px 12px;
+    font-size: 13px;
+  }
 }
 </style>

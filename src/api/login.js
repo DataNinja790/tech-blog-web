@@ -26,3 +26,7 @@ export const toQQLoginApi = async () => request.get('/qq')
 
 // 退出登录
 export const logoutApi = async () => request.post('/logout')
+
+// 修改管理员密码
+export const updateAdminPasswordApi = async (passwordForm) =>
+  request.put('/user/admin/password', passwordForm)

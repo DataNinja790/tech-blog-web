@@ -10,6 +10,7 @@ import {
 	getArticleApi, getUserCommentsApi, updateCommentApi, deleteCommentApi
 } from '@/api/blog'
 import { useUserStore } from '@/stores/user'
+import { sanitizeHtml } from '@/utils/sanitize'
 import { MdPreview } from 'md-editor-v3';
 import 'md-editor-v3/lib/preview.css';
 
@@ -272,7 +273,7 @@ const isDelete = (commentId) => {
 	return commentUserList.value.includes(commentId) || userStore.isAdmin()
 }
 
-const noSanitize = (html) => html;
+// 正文内容是 Markdown 渲染后的 HTML，交给 DOMPurify 清洗后再渲染
 
 onMounted(async () => {
 	await getArticle()
@@ -316,7 +317,7 @@ onMounted(async () => {
 				<!-- 文章内容 -->
 				<div class="article-content-body">
 					<MdPreview :id="'preview-only'" :modelValue="article.content" previewTheme="color-theme"
-						:sanitize="noSanitize" />
+						:no-echarts="true" :sanitize="sanitizeHtml" />
 				</div>
 
 				<!-- 底部互动栏 -->

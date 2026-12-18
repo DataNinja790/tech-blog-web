@@ -2,6 +2,7 @@
   "name": "tech-blog-web",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +16,7 @@
     "@kangc/v-md-editor": "^2.3.18",
     "@vueup/vue-quill": "^1.2.0",
     "axios": "^1.13.3",
+    "dompurify": "^3.4.12",
     "element-plus": "^2.13.1",
     "highlight.js": "^11.11.1",
     "lucide-vue-next": "^1.0.0",

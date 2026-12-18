@@ -33,6 +33,8 @@ const router = createRouter({
     { path: '/login/wait', name: 'loginWait', component: loginWaitView },
     { path: '/blog/:id', name: 'blogDetail', component: blogDetailView },
     { path: '/404', name: '404', component: notFoundView },
+    // 兜底路由：所有未匹配到的地址都展示 404 页面，避免出现空白页
+    { path: '/:pathMatch(.*)*', name: 'notFound', component: notFoundView },
   ],
 })
 
